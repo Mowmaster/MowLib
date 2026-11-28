@@ -75,6 +75,41 @@ default to no wait, so they stay on screen while the steps after them play.
 | `highlight` | `pos`, or `from` and `to`; `color` (`#FFFF55`), `ticks` (60)                                          | 0              | An outline round a block, or round any box (fractions allowed: a single pad) |
 | `click`     | `point`, `button` (`right`), `item` (none), `sneak` (false), `ticks` (40)                             | 0              | Shows a click there: a pulsing ring, a mouse with the button lit, the held item and "Right-click" |
 | `rotate`    | `degrees`, `ticks` (30)                                                                                | `ticks`        | Turns the view round |
+| `crafting`  | `grid` (up to 9 slots, row by row), `result`, `shapeless` (false), `ticks` (80)                        | 0              | A panel: a crafting grid and what it makes ("Any order" under it when `shapeless`) |
+| `picker`    | `group` (a picker group id, e.g. `"mowlib:filters"`) or `items`, `pick` (none), `ticks` (80)          | 0              | A panel: a picker group's menu, drawn as the real one; the pointer moves to `pick`, which grows, and clicks it |
+| `slots`     | `slots`, `cursor` (none), `from` (-1), `to` (-1), `button` (`left`), `ticks` (40)                     | 0              | A panel: a row of inventory slots; `cursor`, the item on the mouse, moves from slot `from` to slot `to` and clicks there (no `from`: it starts on `to`; no `to`: no pointer) |
+
+### Panels
+
+`crafting`, `picker` and `slots` draw a flat picture over the middle of the view, for what happens in a screen rather
+than the world: a recipe, a menu, clicking items in an inventory. A scene can be panels only: `"plate": {"width": 0}`
+(no floor) and no blocks. Like text boxes they don't wait, so follow one with an `idle` (and put a text box without a
+`point` before it: those sit in the view's top left corner, clear of the panel). Each shows one picture; for a
+change (a dye going into a palette), add the next panel when the first ends. Hover an item in a panel for its name.
+
+A slot in `grid`, `result` or `slots` is one of:
+
+| Written as | What it shows |
+|------------|---------------|
+| `"minecraft:paper"` or `{"id": ..., "count": 3, "components": {...}}` | that item |
+| `["minecraft:red_dye", "minecraft:blue_dye"]` | each in turn, a second each |
+| `"#c:dyes"` | every item in the tag, in turn |
+| `[]` | an empty slot |
+
+```json
+{"type": "text", "text": {"translate": "guide.mymod.wand.1"}, "ticks": 100},
+{"type": "crafting", "grid": [[], "minecraft:diamond", [], [], "#c:rods/wooden", [], [], "#c:rods/wooden", []], "result": "mymod:wand", "ticks": 100},
+{"type": "idle", "ticks": 100},
+{"type": "picker", "group": "mowlib:filters", "pick": "mowlib:filter_item", "ticks": 120},
+{"type": "idle", "ticks": 120},
+{"type": "slots", "slots": ["mowlib:color_palette", [], "minecraft:blue_dye"], "cursor": {"id": "minecraft:red_dye", "count": 4}, "from": 1, "to": 0, "ticks": 60},
+{"type": "idle", "ticks": 60}
+```
+
+In code: `crafting(grid, result, shapeless, ticks)`, `picker(groupId, pick, ticks)` and `slots(slots, cursor, from,
+to, right, ticks)` on the builder, with `GuideSlot.of(...)`, `GuideSlot.tag(...)` and `GuideSlot.EMPTY` for slots.
+MowLib's own scenes (`guide/client/MowLibGuides`: the Color Picker, Color Palette, Blank Filter, Blank Work Card) use
+all three.
 
 ### Block entities and tints
 

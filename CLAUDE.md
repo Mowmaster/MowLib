@@ -170,7 +170,9 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
   `GuideItem`; `guide/client/`: `GuideClient` (the hold key, `key.mowlib.guide`, screens only), `GuideScreen`,
   `GuidePlayback`, `GuideCamera`, `GuideSceneRenderer` (picture-in-picture), `GuideSceneBlocks` /
   `GuideBlockEntities` (the scene's blocks and block entities), `GuideContext` (renderers drawing in a guide).
-  Format: `GUIDES.md`.
+  Panels (`crafting`, `picker`, `slots` steps; slots are `GuideSlot`s) show screens: recipes, the picker menu
+  (drawn with `ItemPickerScreen`'s own `layout` / `drawTile` / `drawName`), inventory clicks. `MowLibGuides`: MowLib's
+  own items' scenes (words in `MowLibLanguageProvider`, `guide.mowlib.<scene>.*`). Format: `GUIDES.md`.
 - `slots/` - clickable model slots: `ModelSlot` (area, accepts, insert / extract, role INPUT/SUPPLY/OUTPUT/MANUAL,
   limit), `IModelSlots` (block entity; `onInserted` hook), `ModelSlotHandler` (item capability per role),
   `ModelSlotInteractions` (right-click in `useItemOn`, left-click event; areas turned to `FACING`).

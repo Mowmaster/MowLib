@@ -1,6 +1,9 @@
 package com.mowmaster.mowlib.guide.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mowmaster.mowlib.client.ItemPickerScreen;
+import com.mowmaster.mowlib.client.PaperGui;
+import com.mowmaster.mowlib.client.SlotGrid;
 import com.mowmaster.mowlib.guide.GuideRegistry;
 import com.mowmaster.mowlib.guide.GuideScene;
 import net.minecraft.client.Minecraft;
@@ -18,11 +21,13 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector2f;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 // The guide viewer: an item's guide scenes (GuideRegistry), one at a time, playing as an animated diorama.
-//   the view      the scene's blocks and items in 3D (GuideSceneRenderer), with its text boxes, outlines and click
-//                 indicators drawn over it. Drag to turn it round, scroll to zoom; hover a block or item for its name.
+//   the view      the scene's blocks and items in 3D (GuideSceneRenderer), with its text boxes, outlines, click
+//                 indicators and panels (a crafting grid, a picker menu, inventory slots) drawn over it. Drag to turn
+//                 it round, scroll to zoom; hover a block or item (in the scene or a panel) for its name.
 //   the controls  previous scene, replay, pause / play, next scene (or Left, R, Space, Right), and the timeline: click
 //                 or drag along it to jump; the marks on it are where each text box starts
 //   Esc           back to the screen it was opened from (the inventory, a chest...)
@@ -57,6 +62,9 @@ public class GuideScreen extends Screen
     private boolean scrubbing;
     private ScreenRectangle viewport = new ScreenRectangle(0, 0, 1, 1);
     private @Nullable GuideCamera camera;
+    // Items drawn in panels this frame (their top-left corners), for their names on hover
+    private record Hover(int x, int y, ItemStack stack) {}
+    private final List<Hover> hovers = new ArrayList<>();
 
     public GuideScreen(ItemStack icon, List<GuideRegistry.Entry> scenes, @Nullable Screen previous)
     {
@@ -141,6 +149,8 @@ public class GuideScreen extends Screen
         graphics.enableScissor(viewport.left(), viewport.top(), viewport.right(), viewport.bottom());
         for (GuideFrame.BoxDraw box : frame.boxes()) drawBox(graphics, box);
         for (GuideFrame.ClickDraw click : frame.clicks()) drawClick(graphics, click);
+        hovers.clear();
+        for (GuideFrame.PanelDraw panel : frame.panels()) drawPanel(graphics, panel, frame.time());
         int unanchored = 0;
         for (GuideFrame.TextDraw text : frame.texts()) unanchored = drawText(graphics, text, unanchored);
         graphics.disableScissor();
@@ -210,24 +220,157 @@ public class GuideScreen extends Screen
             line(graphics, x + (float) Math.cos(a0) * radius, y + (float) Math.sin(a0) * radius, x + (float) Math.cos(a1) * radius, y + (float) Math.sin(a1) * radius, ring);
         }
         graphics.fill(x - 1, y - 1, x + 2, y + 2, GOLD);
-        int mx = x + 10, my = y - 22;
+        mouse(graphics, x + 10, y - 22, click.right(), click.held(), click.sneak());
+    }
+
+    // A mouse with its button lit at (mx, my), the held item (if any) and what to do: "Right-click", "Sneak + Left-click"
+    private void mouse(GuiGraphicsExtractor graphics, int mx, int my, boolean right, ItemStack held, boolean sneak)
+    {
         // The mouse: outline, the line between its buttons, the pressed button lit
         graphics.fill(mx, my, mx + 9, my + 12, 0xFF202028);
         graphics.fill(mx + 1, my + 1, mx + 8, my + 11, 0xFFD8D8E0);
         graphics.fill(mx + 1, my + 5, mx + 8, my + 6, 0xFF202028);
         graphics.fill(mx + 4, my + 1, mx + 5, my + 5, 0xFF202028);
-        if (click.right()) graphics.fill(mx + 5, my + 1, mx + 8, my + 5, GOLD);
+        if (right) graphics.fill(mx + 5, my + 1, mx + 8, my + 5, GOLD);
         else graphics.fill(mx + 1, my + 1, mx + 4, my + 5, GOLD);
         int labelX = mx + 12;
-        if (!click.held().isEmpty()) {
-            graphics.item(click.held(), labelX, my - 2);
+        if (!held.isEmpty()) {
+            graphics.item(held, labelX, my - 2);
             labelX += 18;
         }
-        Component button = Component.translatable(click.right() ? "guide.mowlib.click.right" : "guide.mowlib.click.left");
-        Component label = click.sneak() ? Component.translatable("guide.mowlib.click.sneak", button) : button;
+        Component button = Component.translatable(right ? "guide.mowlib.click.right" : "guide.mowlib.click.left");
+        Component label = sneak ? Component.translatable("guide.mowlib.click.sneak", button) : button;
         int w = font.width(label);
         graphics.fill(labelX - 2, my + 1, labelX + w + 2, my + 12, TEXT_BACK);
         graphics.text(font, label, labelX, my + 3, TEXT, false);
+    }
+
+    // ---- panels: flat pictures over the middle of the view ----
+
+    private static final int PAD = 8;
+    private static final int SLOT = SlotGrid.SLOT;
+    // A mouse pointer, 7 x 10: '#' outline, '*' inside
+    private static final String[] POINTER = {"#......", "##.....", "#*#....", "#**#...", "#***#..", "#****#.", "#*****#", "#**####", "#*#....", "##....."};
+
+    private void drawPanel(GuiGraphicsExtractor graphics, GuideFrame.PanelDraw panel, float time)
+    {
+        // A switch over the sealed PanelDraw: every kind is covered, so no default is needed
+        switch (panel) {
+            case GuideFrame.CraftingDraw crafting -> drawCrafting(graphics, crafting, time);
+            case GuideFrame.PickerDraw picker -> drawPicker(graphics, picker);
+            case GuideFrame.SlotsDraw row -> drawSlots(graphics, row, time);
+        }
+    }
+
+    // What a slot shows now: its items in turn, a second each
+    private static ItemStack shown(List<ItemStack> stacks, float time)
+    {
+        return stacks.isEmpty() ? ItemStack.EMPTY : stacks.get((int) (time / 20) % stacks.size());
+    }
+
+    // A slot frame on paper with its item (and count); x, y: the frame's top-left
+    private void slot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y)
+    {
+        PaperGui.slot(graphics, x, y);
+        if (stack.isEmpty()) return;
+        graphics.item(stack, x + 1, y + 1);
+        graphics.itemDecorations(font, stack, x + 1, y + 1, null);
+        hovers.add(new Hover(x + 1, y + 1, stack));
+    }
+
+    private void pointer(GuiGraphicsExtractor graphics, int x, int y)
+    {
+        for (int row = 0; row < POINTER.length; row++) {
+            for (int col = 0; col < POINTER[row].length(); col++) {
+                char c = POINTER[row].charAt(col);
+                if (c != '.') graphics.fill(x + col, y + row, x + col + 1, y + row + 1, c == '#' ? 0xFF101014 : 0xFFFFFFFF);
+            }
+        }
+    }
+
+    // A ring pulsing out round a point (a click landing), progress 0-1
+    private static void pulse(GuiGraphicsExtractor graphics, int x, int y, float progress)
+    {
+        float radius = 3 + progress * 9;
+        int ring = withAlpha(GOLD, 1 - progress);
+        for (int i = 0; i < 16; i++) {
+            double a0 = Math.PI * 2 * i / 16, a1 = Math.PI * 2 * (i + 1) / 16;
+            line(graphics, x + (float) Math.cos(a0) * radius, y + (float) Math.sin(a0) * radius, x + (float) Math.cos(a1) * radius, y + (float) Math.sin(a1) * radius, ring);
+        }
+    }
+
+    // A crafting grid on paper: 3 x 3 slots, an arrow, the result ("Shapeless" under it when the order doesn't matter)
+    private void drawCrafting(GuiGraphicsExtractor graphics, GuideFrame.CraftingDraw crafting, float time)
+    {
+        int arrow = 22, gap = 6;
+        int w = PAD + 3 * SLOT + gap + arrow + gap + SLOT + PAD;
+        int h = PAD + 3 * SLOT + PAD + (crafting.shapeless() ? 10 : 0);
+        int x0 = (viewport.left() + viewport.right()) / 2 - w / 2, y0 = (viewport.top() + viewport.bottom()) / 2 - h / 2;
+        PaperGui.paper(graphics, x0, y0, w, h);
+        for (int i = 0; i < 9; i++) {
+            List<ItemStack> stacks = i < crafting.grid().size() ? crafting.grid().get(i) : List.of();
+            slot(graphics, shown(stacks, time), x0 + PAD + (i % 3) * SLOT, y0 + PAD + (i / 3) * SLOT);
+        }
+        // The arrow, level with the middle row: a shaft and a head in ink
+        int ax = x0 + PAD + 3 * SLOT + gap, ay = y0 + PAD + SLOT + SLOT / 2;
+        graphics.fill(ax, ay - 1, ax + arrow - 6, ay + 1, PaperGui.INK);
+        for (int i = 0; i < 6; i++) graphics.fill(ax + arrow - 6 + i, ay - 5 + i, ax + arrow - 5 + i, ay + 5 - i, PaperGui.INK);
+        slot(graphics, shown(crafting.result(), time), ax + arrow + gap, y0 + PAD + SLOT);
+        if (crafting.shapeless()) {
+            PaperGui.inkCentred(graphics, font, Component.translatable("guide.mowlib.shapeless"), x0 + w / 2, y0 + PAD + 3 * SLOT + 3, PaperGui.FADED_INK);
+        }
+    }
+
+    // A picker group's menu, drawn as the real one is (ItemPickerScreen): the pointer moves from the middle to the
+    // picked item, which grows as it's hovered, then clicks it; the paper underneath names the hovered item
+    private void drawPicker(GuiGraphicsExtractor graphics, GuideFrame.PickerDraw picker)
+    {
+        graphics.fill(viewport.left(), viewport.top(), viewport.right(), viewport.bottom(), 0x70000000);
+        int cx = (viewport.left() + viewport.right()) / 2, cy = (viewport.top() + viewport.bottom()) / 2 - 10;
+        ItemPickerScreen.Layout layout = ItemPickerScreen.layout(picker.choices().size(), cx, cy);
+        float p = picker.progress();
+        boolean reached = picker.pick() >= 0 && p >= 0.55F;
+        for (int i = 0; i < picker.choices().size(); i++) {
+            ItemPickerScreen.drawTile(graphics, picker.choices().get(i), layout.x()[i], layout.y()[i], reached && i == picker.pick());
+            hovers.add(new Hover(layout.x()[i] - 8, layout.y()[i] - 8, picker.choices().get(i)));
+        }
+        String name = reached ? picker.choices().get(picker.pick()).getHoverName().getString() : picker.title().getString();
+        if (!name.isEmpty()) ItemPickerScreen.drawName(graphics, font, name, cx, ItemPickerScreen.nameTop(layout));
+        if (picker.pick() < 0) return;
+        // The pointer: still for a moment, then gliding to the item (smoothstep: slow, fast, slow), then a click
+        float move = Mth.clamp((p - 0.15F) / 0.4F, 0, 1);
+        move = move * move * (3 - 2 * move);
+        int px = Math.round(Mth.lerp(move, cx, layout.x()[picker.pick()])), py = Math.round(Mth.lerp(move, cy, layout.y()[picker.pick()]));
+        if (p >= 0.7F && p < 0.95F) pulse(graphics, px, py, (p - 0.7F) / 0.25F);
+        pointer(graphics, px, py);
+    }
+
+    // A row of inventory slots on paper; the item on the mouse moves from one slot to another, then a click lands there
+    private void drawSlots(GuiGraphicsExtractor graphics, GuideFrame.SlotsDraw row, float time)
+    {
+        int count = Math.max(1, row.slots().size());
+        int w = PAD + count * SLOT + PAD, h = PAD + SLOT + PAD;
+        int x0 = (viewport.left() + viewport.right()) / 2 - w / 2, y0 = (viewport.top() + viewport.bottom()) / 2 - h / 2;
+        PaperGui.paper(graphics, x0, y0, w, h);
+        for (int i = 0; i < row.slots().size(); i++) slot(graphics, shown(row.slots().get(i), time), x0 + PAD + i * SLOT, y0 + PAD);
+        if (row.to() < 0) return;
+        // Slot centres
+        int fromX = x0 + PAD + (row.from() >= 0 ? row.from() : row.to()) * SLOT + SLOT / 2;
+        int toX = x0 + PAD + row.to() * SLOT + SLOT / 2, sy = y0 + PAD + SLOT / 2;
+        float p = row.progress();
+        float move = Mth.clamp(p / 0.45F, 0, 1);
+        move = move * move * (3 - 2 * move);
+        int px = Math.round(Mth.lerp(move, fromX, toX));
+        if (p >= 0.5F) {
+            pulse(graphics, toX, sy, Mth.clamp((p - 0.5F) / 0.3F, 0, 1));
+            mouse(graphics, toX + 6, y0 - 16, row.right(), ItemStack.EMPTY, false);
+        }
+        // The carried item sits on the mouse, as in an inventory, with the pointer over it
+        if (!row.cursor().isEmpty()) {
+            graphics.item(row.cursor(), px - 8, sy - 8);
+            graphics.itemDecorations(font, row.cursor(), px - 8, sy - 8, null);
+        }
+        pointer(graphics, px + 2, sy + 2);
     }
 
     // A text box (pointing at its point, if it has one); returns how many unanchored boxes are stacked so far
@@ -370,6 +513,13 @@ public class GuideScreen extends Screen
             return;
         }
         if (dragging || camera == null || !viewport.containsPoint(mouseX, mouseY)) return;
+        // An item in a panel under the mouse (drawn 16 x 16 from its corner)
+        for (Hover hover : hovers) {
+            if (mouseX >= hover.x() && mouseX < hover.x() + 16 && mouseY >= hover.y() && mouseY < hover.y() + 16) {
+                graphics.setTooltipForNextFrame(font, hover.stack().getHoverName(), mouseX, mouseY);
+                return;
+            }
+        }
         // The nearest item or block to the mouse, if it's close (items first: they're smaller)
         Component name = null;
         float best = 10 * 10;

@@ -13,6 +13,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -139,6 +140,16 @@ public record GuideScene(Component title, List<Identifier> items, int order, Pla
         public Builder highlight(Vec3 from, Vec3 to, int color, int ticks) { return step(new GuideStep.Highlight(Optional.empty(), Optional.of(from), Optional.of(to), color, ticks, GuideStep.DEFAULT)); }
         public Builder click(Vec3 point, boolean right, Item held, int ticks) { return step(new GuideStep.Click(point, right ? "right" : "left", Optional.ofNullable(held).map(h -> new GuideItem(h, 1)), false, ticks, GuideStep.DEFAULT)); }
         public Builder rotate(float degrees, int ticks) { return step(new GuideStep.Rotate(degrees, ticks, GuideStep.DEFAULT)); }
+        // Panels (no wait: follow with idle, or a text box first). grid: up to 9 slots, row by row (GuideSlot.EMPTY for gaps)
+        public Builder crafting(List<GuideSlot> grid, GuideSlot result, boolean shapeless, int ticks) { return step(new GuideStep.Crafting(List.copyOf(grid), result, shapeless, ticks, GuideStep.DEFAULT)); }
+        // A picker group's menu, the pointer going to `pick` (null: none) and clicking it
+        public Builder picker(Identifier group, @Nullable Item pick, int ticks) { return step(new GuideStep.Picker(Optional.of(group), List.of(), Optional.ofNullable(pick).map(p -> new GuideItem(p, 1)), ticks, GuideStep.DEFAULT)); }
+        // A row of inventory slots, `cursor` (null: none) moving from slot `from` to slot `to` (-1: none) and clicking
+        public Builder slots(List<GuideSlot> slots, @Nullable GuideItem cursor, int from, int to, boolean right, int ticks) { return step(new GuideStep.Slots(List.copyOf(slots), Optional.ofNullable(cursor), from, to, right ? "right" : "left", ticks, GuideStep.DEFAULT)); }
+        // A click with a held item that isn't a plain item (components)
+        public Builder click(Vec3 point, boolean right, GuideItem held, boolean sneak, int ticks) { return step(new GuideStep.Click(point, right ? "right" : "left", Optional.of(held), sneak, ticks, GuideStep.DEFAULT)); }
+        // An item with components resting at a point until removed
+        public Builder item(String id, GuideItem item, Vec3 at) { return step(new GuideStep.ShowItem(id, item, at, Optional.empty(), 0, -1, false, 0.6F, GuideStep.DEFAULT)); }
 
         public GuideScene build()
         {

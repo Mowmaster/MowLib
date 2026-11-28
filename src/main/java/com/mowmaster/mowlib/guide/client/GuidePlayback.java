@@ -2,7 +2,12 @@ package com.mowmaster.mowlib.guide.client;
 
 import com.mowmaster.mowlib.guide.GuideItem;
 import com.mowmaster.mowlib.guide.GuideScene;
+import com.mowmaster.mowlib.guide.GuideSlot;
 import com.mowmaster.mowlib.guide.GuideStep;
+import com.mowmaster.mowlib.picker.ItemPicker;
+import com.mowmaster.mowlib.picker.PickerGroup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -37,6 +42,8 @@ public final class GuidePlayback
     private final List<Integer> keyframes = new ArrayList<>();
     // Item stacks made once, by step (GuideItem.stack)
     private final Map<Integer, ItemStack> stacks = new HashMap<>();
+    // Panels' slots and choices, made once by step (tags are read then)
+    private final Map<Integer, GuideFrame.PanelDraw> panels = new HashMap<>();
     // What each "data" step leaves in each block entity it changes, by step
     private final Map<Integer, Map<BlockPos, CompoundTag>> merged = new HashMap<>();
     // The box everything in the scene sits in, for the camera to fit
@@ -161,6 +168,41 @@ public final class GuidePlayback
         return stacks.computeIfAbsent(step, key -> item.stack());
     }
 
+    private static List<List<ItemStack>> slots(List<GuideSlot> slots)
+    {
+        return slots.stream().map(GuideSlot::stacks).toList();
+    }
+
+    // A panel's contents, worked out the first time it's drawn; progress is filled in each frame
+    private GuideFrame.PanelDraw panel(int step, GuideStep panel, float progress)
+    {
+        GuideFrame.PanelDraw made = panels.computeIfAbsent(step, key -> switch (panel) {
+            case GuideStep.Crafting crafting -> new GuideFrame.CraftingDraw(slots(crafting.grid()), crafting.result().stacks(), crafting.shapeless());
+            case GuideStep.Picker picker -> {
+                // A registered group: its title and its items as the real menu shows them; otherwise the items given
+                Optional<PickerGroup> group = picker.group().flatMap(ItemPicker::get);
+                List<ItemStack> choices = group.map(g -> g.choices().stream().map(ItemStack::new).toList())
+                        .orElseGet(() -> picker.items().stream().map(GuideItem::stack).filter(stack -> !stack.isEmpty()).toList());
+                Component title = group.map(PickerGroup::title).orElse(Component.empty());
+                int pick = -1;
+                if (picker.pick().isPresent()) {
+                    Item wanted = picker.pick().get().stack().getItem();
+                    for (int i = 0; i < choices.size(); i++) if (choices.get(i).is(wanted)) pick = i;
+                }
+                yield new GuideFrame.PickerDraw(title, choices, pick, 0);
+            }
+            case GuideStep.Slots row -> new GuideFrame.SlotsDraw(slots(row.slots()), row.cursor().map(GuideItem::stack).orElse(ItemStack.EMPTY),
+                    row.from(), row.to(), row.right(), 0);
+            default -> throw new IllegalArgumentException("Not a panel step: " + panel.type());
+        });
+        // Records can't change: the moving ones are copied with this frame's progress
+        return switch (made) {
+            case GuideFrame.PickerDraw picker -> new GuideFrame.PickerDraw(picker.title(), picker.choices(), picker.pick(), progress);
+            case GuideFrame.SlotsDraw row -> new GuideFrame.SlotsDraw(row.slots(), row.cursor(), row.from(), row.to(), row.right(), progress);
+            case GuideFrame.CraftingDraw crafting -> crafting;
+        };
+    }
+
     // Everything on show this far (ticks, fractions allowed) into the scene
     public GuideFrame at(float time)
     {
@@ -180,6 +222,7 @@ public final class GuidePlayback
         List<GuideFrame.TextDraw> texts = new ArrayList<>();
         List<GuideFrame.BoxDraw> boxes = new ArrayList<>();
         List<GuideFrame.ClickDraw> clicks = new ArrayList<>();
+        List<GuideFrame.PanelDraw> shownPanels = new ArrayList<>();
         float yaw = 0;
         List<GuideStep> steps = scene.steps();
         for (int i = 0; i < steps.size(); i++) {
@@ -238,9 +281,18 @@ public final class GuidePlayback
                     }
                 }
                 case GuideStep.Rotate rotate -> yaw += rotate.degrees() * smooth(progress(local, rotate.ticks()));
+                case GuideStep.Crafting crafting -> {
+                    if (local < crafting.ticks()) shownPanels.add(panel(i, crafting, 0));
+                }
+                case GuideStep.Picker picker -> {
+                    if (local < picker.ticks()) shownPanels.add(panel(i, picker, local / picker.ticks()));
+                }
+                case GuideStep.Slots row -> {
+                    if (local < row.ticks()) shownPanels.add(panel(i, row, local / row.ticks()));
+                }
                 case GuideStep.Idle idle -> {}
             }
         }
-        return new GuideFrame(List.copyOf(blocks.values()), List.copyOf(items.values()), texts, boxes, clicks, yaw, time);
+        return new GuideFrame(List.copyOf(blocks.values()), List.copyOf(items.values()), texts, boxes, clicks, shownPanels, yaw, time);
     }
 }

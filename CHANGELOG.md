@@ -7,11 +7,21 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
 ## Unreleased (after 0.0.6)
 
 ### Check
+- `guide/client/GuideFrame` has a new `panels` field (before `yaw`), so its constructor changed. Only code building
+  `GuideFrame`s itself is affected; scenes, `GuideScene` and the builder are unchanged.
 - **The place and pick-up keys are marked in-game only** (`KeyConflictContext.IN_GAME`; they never acted with a
   screen open). In Controls they no longer show as clashing with screen-only keys on the same key, such as the guide
   key, which also starts on G.
 
 ### New
+- **Guide panels:** three new guide step types drawn flat over the view, for what happens in a screen: `crafting`
+  (a crafting grid and its result), `picker` (a picker group's menu, the pointer picking one) and `slots` (a row of
+  inventory slots, the item on the mouse moving and clicking). Slots are `guide/GuideSlot`s: an item, a list shown in
+  turn, `"#tag"`, or `[]` for empty. Builder methods `crafting`, `picker`, `slots`. See `GUIDES.md`.
+- **Guides for MowLib's items** (`guide/client/MowLibGuides`): the Color Picker (crafting, picking, Custom Dye), the
+  Color Palette (crafting, adding dyes, choosing, painting), the Blank Filter and the Blank Work Card (the tool, the
+  blank, the picker menu, turning back into a blank).
+- `client/ItemPickerScreen.layout` / `drawTile` / `drawName`: the picker menu's layout and drawing, shared with guides.
 - **Instanced dungeons** (`dungeon/`, from Dust): runs built in slots of one shared dimension (`DungeonGrid`), saved in
   a `DungeonData` subclass (`DungeonRun` subclasses with the mod's own codec), the rules in a `Dungeon` subclass
   registered with `Dungeons` (one event subscriber for all): return point and respawn, kept inventory inside,

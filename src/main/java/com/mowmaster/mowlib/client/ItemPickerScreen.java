@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mowmaster.mowlib.MowLibReferences;
 import com.mowmaster.mowlib.picker.ItemPicker;
 import com.mowmaster.mowlib.picker.PickerGroup;
+import com.mowmaster.mowlib.util.SafeConfig;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +27,8 @@ import java.util.List;
 // The hovered item's name is on a piece of paper under them. Clicking one swaps one blank in `hand` for it
 // (ItemPicker.Pick, checked by the server) and closes the menu; Escape closes it.
 // Opened with open(group, hand): by the activation key (MowLibClient), ItemPicker.openOnClient or ItemPicker.open.
+// The layout and drawing are static (layout, drawTile, drawName) so a guide (guide/client/GuideScreen) draws the very
+// same menu.
 // 26.x screens draw by "extracting" what to draw each frame (extractRenderState, given a GuiGraphicsExtractor) and get
 // clicks as a MouseButtonEvent (its x(), y() and button()).
 public class ItemPickerScreen extends Screen
@@ -47,11 +51,9 @@ public class ItemPickerScreen extends Screen
     private final PickerGroup group;
     private final InteractionHand hand;
     private final List<Item> choices;
-    // Each tile's centre, and the bottom edge of all the tiles; worked out in init (which also runs when the window is
-    // resized, since the screen's width and height change)
-    private int[] tileX = new int[0];
-    private int[] tileY = new int[0];
-    private int tilesBottom;
+    // Where the tiles go; worked out in init (which also runs when the window is resized, since the screen's width and
+    // height change)
+    private Layout layout = new Layout(new int[0], new int[0], 0);
     // The tile under the mouse when last drawn, or -1
     private int hovered = -1;
 
@@ -69,58 +71,92 @@ public class ItemPickerScreen extends Screen
         Minecraft.getInstance().gui.setScreen(new ItemPickerScreen(group, hand));
     }
 
-    // ---- Layout ----
+    // ---- Layout (shared with guides) ----
+
+    // Each tile's centre, and the bottom edge of all the tiles
+    public record Layout(int[] x, int[] y, int bottom) {}
+
+    // count tiles round (centerX, centerY): a ring up to MowLibClientConfig.PICKER_RING_MAX of them, a grid beyond
+    // (SafeConfig: the default if the client config hasn't loaded yet)
+    public static Layout layout(int count, int centerX, int centerY)
+    {
+        return count <= SafeConfig.get(MowLibClientConfig.PICKER_RING_MAX) ? ring(count, centerX, centerY) : grid(count, centerX, centerY);
+    }
+
+    // Evenly round a ring, the first at the top, going clockwise. The ring is big enough that the tiles don't overlap
+    // (its length is 2 x pi x radius).
+    private static Layout ring(int count, int centerX, int centerY)
+    {
+        int[] x = new int[count], y = new int[count];
+        int radius = Math.max(40, (int) Math.ceil(count * (TILE + GAP) / (2 * Math.PI)));
+        for (int index = 0; index < count; index++)
+        {
+            double angle = -Math.PI / 2 + 2 * Math.PI * index / count;
+            x[index] = centerX + (int) Math.round(Math.cos(angle) * radius);
+            y[index] = centerY + (int) Math.round(Math.sin(angle) * radius);
+        }
+        return new Layout(x, y, centerY + radius + TILE / 2);
+    }
+
+    // Rows of 9 (fewer if there are fewer items), the whole grid centred. The last row starts at the left.
+    private static Layout grid(int count, int centerX, int centerY)
+    {
+        int[] x = new int[count], y = new int[count];
+        int step = TILE + GAP;
+        int columns = Math.min(GRID_COLUMNS, count);
+        int rows = (count + GRID_COLUMNS - 1) / GRID_COLUMNS;
+        int left = centerX - (columns * step - GAP) / 2;
+        int top = centerY - (rows * step - GAP) / 2;
+        for (int index = 0; index < count; index++)
+        {
+            x[index] = left + (index % GRID_COLUMNS) * step + TILE / 2;
+            y[index] = top + (index / GRID_COLUMNS) * step + TILE / 2;
+        }
+        return new Layout(x, y, top + rows * step - GAP);
+    }
 
     @Override
     protected void init()
     {
         super.init();
-        int count = choices.size();
-        tileX = new int[count];
-        tileY = new int[count];
-        if (count <= MowLibClientConfig.PICKER_RING_MAX.get()) layoutRing(count);
-        else layoutGrid(count);
-    }
-
-    // Evenly round a ring in the middle of the screen, the first at the top, going clockwise. The ring is big enough
-    // that the tiles don't overlap (its length is 2 x pi x radius).
-    private void layoutRing(int count)
-    {
-        int radius = Math.max(40, (int) Math.ceil(count * (TILE + GAP) / (2 * Math.PI)));
-        int centerX = width / 2, centerY = height / 2;
-        for (int index = 0; index < count; index++)
-        {
-            double angle = -Math.PI / 2 + 2 * Math.PI * index / count;
-            tileX[index] = centerX + (int) Math.round(Math.cos(angle) * radius);
-            tileY[index] = centerY + (int) Math.round(Math.sin(angle) * radius);
-        }
-        tilesBottom = centerY + radius + TILE / 2;
-    }
-
-    // Rows of 9 (fewer if there are fewer items), the whole grid centred on the screen. The last row starts at the left.
-    private void layoutGrid(int count)
-    {
-        int step = TILE + GAP;
-        int columns = Math.min(GRID_COLUMNS, count);
-        int rows = (count + GRID_COLUMNS - 1) / GRID_COLUMNS;
-        int left = width / 2 - (columns * step - GAP) / 2;
-        int top = height / 2 - (rows * step - GAP) / 2;
-        for (int index = 0; index < count; index++)
-        {
-            tileX[index] = left + (index % GRID_COLUMNS) * step + TILE / 2;
-            tileY[index] = top + (index / GRID_COLUMNS) * step + TILE / 2;
-        }
-        tilesBottom = top + rows * step - GAP;
+        layout = layout(choices.size(), width / 2, height / 2);
     }
 
     // The item under the point, or -1
     private int tileAt(double x, double y)
     {
-        for (int index = 0; index < tileX.length; index++)
+        for (int index = 0; index < layout.x().length; index++)
         {
-            if (Math.abs(x - tileX[index]) <= TILE / 2.0 && Math.abs(y - tileY[index]) <= TILE / 2.0) return index;
+            if (Math.abs(x - layout.x()[index]) <= TILE / 2.0 && Math.abs(y - layout.y()[index]) <= TILE / 2.0) return index;
         }
         return -1;
+    }
+
+    // ---- Drawing (shared with guides) ----
+
+    // An item on its label, centred on (x, y); bigger while hovered
+    public static void drawTile(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y, boolean big)
+    {
+        int size = big ? TILE_HOVERED : TILE;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LABEL, x - size / 2, y - size / 2, size, size);
+        // Items are drawn 16 x 16 from their top-left corner
+        graphics.item(stack, x - 8, y - 8);
+    }
+
+    // Text on a piece of paper, centred on centerX, its top at `top`
+    public static void drawName(GuiGraphicsExtractor graphics, Font font, String text, int centerX, int top)
+    {
+        int paperWidth = Math.max(64, font.width(text) + 2 * PAPER_PADDING);
+        int paperHeight = 9 + 2 * PAPER_PADDING;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PAPER, centerX - paperWidth / 2, top, paperWidth, paperHeight);
+        // false: no drop shadow (ink doesn't have one)
+        graphics.text(font, text, centerX - font.width(text) / 2, top + PAPER_PADDING, INK, false);
+    }
+
+    // Where drawName's paper goes under a layout
+    public static int nameTop(Layout layout)
+    {
+        return layout.bottom() + TEXT_GAP;
     }
 
     // ---- Drawing (every frame) ----
@@ -130,25 +166,14 @@ public class ItemPickerScreen extends Screen
     {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         hovered = tileAt(mouseX, mouseY);
-
-        // Each item on a label, the hovered one bigger
-        for (int index = 0; index < tileX.length; index++)
+        for (int index = 0; index < layout.x().length; index++)
         {
-            int size = index == hovered ? TILE_HOVERED : TILE;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LABEL, tileX[index] - size / 2, tileY[index] - size / 2, size, size);
-            // Items are drawn 16 x 16 from their top-left corner
-            graphics.item(new ItemStack(choices.get(index)), tileX[index] - 8, tileY[index] - 8);
+            drawTile(graphics, new ItemStack(choices.get(index)), layout.x()[index], layout.y()[index], index == hovered);
         }
-
-        // Under the tiles, on paper: the hovered item's name, or what to do (the group's title). Under them, so a long name never runs
-        // across the tiles.
+        // Under the tiles, on paper: the hovered item's name, or what to do (the group's title). Under them, so a long
+        // name never runs across the tiles.
         String text = hovered >= 0 ? new ItemStack(choices.get(hovered)).getHoverName().getString() : title.getString();
-        int paperWidth = Math.max(64, font.width(text) + 2 * PAPER_PADDING);
-        int paperHeight = 9 + 2 * PAPER_PADDING;
-        int paperTop = tilesBottom + TEXT_GAP;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, PAPER, width / 2 - paperWidth / 2, paperTop, paperWidth, paperHeight);
-        // false: no drop shadow (ink doesn't have one)
-        graphics.text(font, text, width / 2 - font.width(text) / 2, paperTop + PAPER_PADDING, INK, false);
+        drawName(graphics, font, text, width / 2, nameTop(layout));
     }
 
     // ---- Clicking ----

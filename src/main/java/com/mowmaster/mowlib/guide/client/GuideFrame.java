@@ -20,10 +20,12 @@ import java.util.List;
 //   texts    text boxes, each pointing at a point (or none), fading in and out (alpha)
 //   boxes    highlight outlines
 //   clicks   click indicators (progress 0-1 through their time)
+//   panels   flat pictures over the middle of the view: a crafting grid, a picker menu, a row of inventory slots
+//            (slots hold every item they show in turn; the screen picks one by the time)
 //   yaw      how far rotate steps have turned the view so far (degrees)
 //   time     ticks into the scene (fractions allowed)
 public record GuideFrame(List<BlockDraw> blocks, List<ItemDraw> items, List<TextDraw> texts, List<BoxDraw> boxes,
-                         List<ClickDraw> clicks, float yaw, float time)
+                         List<ClickDraw> clicks, List<PanelDraw> panels, float yaw, float time)
 {
     public record BlockDraw(BlockPos pos, BlockState state, float lift, float size, @Nullable CompoundTag data, @Nullable Integer tint, float since)
     {
@@ -38,4 +40,13 @@ public record GuideFrame(List<BlockDraw> blocks, List<ItemDraw> items, List<Text
     public record TextDraw(Component text, @Nullable Vec3 point, GuideStep.Side side, float alpha) {}
     public record BoxDraw(AABB box, int color, float alpha) {}
     public record ClickDraw(Vec3 point, boolean right, ItemStack held, boolean sneak, float progress) {}
+
+    // A sealed interface: the panel kinds below are the only ones (so a switch over them needs no default)
+    public sealed interface PanelDraw permits CraftingDraw, PickerDraw, SlotsDraw {}
+    // grid: 9 slots, each the items it shows in turn (empty: an empty slot)
+    public record CraftingDraw(List<List<ItemStack>> grid, List<ItemStack> result, boolean shapeless) implements PanelDraw {}
+    // pick: the index of the item the pointer goes to (-1: none); progress 0-1 through the step's time
+    public record PickerDraw(Component title, List<ItemStack> choices, int pick, float progress) implements PanelDraw {}
+    // cursor: the item on the mouse (EMPTY: just the pointer); from / to: slot indexes (-1: none)
+    public record SlotsDraw(List<List<ItemStack>> slots, ItemStack cursor, int from, int to, boolean right, float progress) implements PanelDraw {}
 }

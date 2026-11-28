@@ -200,6 +200,48 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("guide.mowlib.click.right", "Right-click");
         add("guide.mowlib.click.left", "Left-click");
         add("guide.mowlib.click.sneak", "Sneak + %s");
+        add("guide.mowlib.shapeless", "Any order");
+
+        // MowLib's own guide scenes (guide/client/MowLibGuides)
+        add("guide.mowlib.color_picker.crafting.title", "Color Picker: making one");
+        add("guide.mowlib.color_picker.crafting.1", "Craft any three dyes with a glass bottle, in any order.");
+        add("guide.mowlib.color_picker.picking.title", "Color Picker: picking a color");
+        add("guide.mowlib.color_picker.picking.1", "Right-click a block with the Color Picker to store its color, and which block it was.");
+        add("guide.mowlib.color_picker.picking.2", "Colorable blocks from mods using MowLib give the color they're painted.");
+        add("guide.mowlib.color_picker.picking.3", "Sneak + right-click the air to clear it.");
+        add("guide.mowlib.color_picker.dye.title", "Color Picker: Custom Dye");
+        add("guide.mowlib.color_picker.dye.1", "Craft a picker holding a color on its own: you get a Custom Dye of that color, named after the block. The picker comes back, cleared.");
+        add("guide.mowlib.color_picker.dye.2", "A Custom Dye works like any dye: on colorable blocks, or in a Color Palette.");
+
+        add("guide.mowlib.color_palette.crafting.title", "Color Palette: making one");
+        add("guide.mowlib.color_palette.crafting.1", "Craft four planks round any dye.");
+        add("guide.mowlib.color_palette.filling.title", "Color Palette: adding dyes");
+        add("guide.mowlib.color_palette.filling.1", "Holding a dye, left-click the palette to put one in. It holds one of each dye; a second of the same is used up.");
+        add("guide.mowlib.color_palette.filling.2", "Or hold the palette and left-click a dye.");
+        add("guide.mowlib.color_palette.filling.3", "Holding the palette, right-click an empty slot to take the selected dye out.");
+        add("guide.mowlib.color_palette.choosing.title", "Color Palette: choosing a dye");
+        add("guide.mowlib.color_palette.choosing.1", "Scroll over the palette, or press the page keys with it hovered or held, to choose its dye. The palette shows that color.");
+        add("guide.mowlib.color_palette.painting.title", "Color Palette: painting");
+        add("guide.mowlib.color_palette.painting.1", "Right-click a colorable block (from mods using MowLib) to paint it the selected color. No dye is used up.");
+        add("guide.mowlib.color_palette.painting.2", "It also stands in for a dye when dyeing items in a crafting grid, and comes back out.");
+
+        add("guide.mowlib.filter_base.tool.title", "Blank Filter: the Filter Tool");
+        add("guide.mowlib.filter_base.tool.1", "Hold paper in your offhand and a stick in your main hand, then right-click a bookshelf. You get a Filter Tool; the bookshelf, paper and stick are used up.");
+        add("guide.mowlib.filter_base.crafting.title", "Blank Filter: making one");
+        add("guide.mowlib.filter_base.crafting.1", "Craft the Filter Tool in the middle of eight sticks. The tool comes back out of the grid.");
+        add("guide.mowlib.filter_base.picking.title", "Blank Filter: choosing a filter");
+        add("guide.mowlib.filter_base.picking.1", "Hold the Blank Filter and press [%s] to open its menu, then click the filter you want.");
+        add("guide.mowlib.filter_base.reset.title", "Blank Filter: starting again");
+        add("guide.mowlib.filter_base.reset.1", "Craft any filter on its own to turn it back into a Blank Filter. Its settings are lost.");
+
+        add("guide.mowlib.workcard_base.tool.title", "Blank Work Card: the Work Card Tool");
+        add("guide.mowlib.workcard_base.tool.1", "Hold coal or charcoal in your offhand and a stick in your main hand, then right-click a bookshelf. You get a Work Card Tool; the bookshelf, coal and stick are used up.");
+        add("guide.mowlib.workcard_base.crafting.title", "Blank Work Card: making one");
+        add("guide.mowlib.workcard_base.crafting.1", "Craft the Work Card Tool in the middle of eight sticks. The tool comes back out of the grid.");
+        add("guide.mowlib.workcard_base.picking.title", "Blank Work Card: choosing a card");
+        add("guide.mowlib.workcard_base.picking.1", "Hold the Blank Work Card and press [%s] to open its menu, then click the card you want.");
+        add("guide.mowlib.workcard_base.reset.title", "Blank Work Card: starting again");
+        add("guide.mowlib.workcard_base.reset.1", "Craft any work card on its own to turn it back into a Blank Work Card. Its settings are lost.");
 
         // Tiered loot (loot/) and key vaults (vault/). Texts naming a mod's own content stay in that mod.
         add("mowlib.loot.tier.common", "[Common]");

@@ -8,11 +8,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -38,12 +40,25 @@ import java.util.Optional;
 //   click      {"point": [x,y,z], "button": "right", "item": ...?, "sneak": false, "ticks": 40}
 //                                                                    shows a click there (with the held item); no wait
 //   rotate     {"degrees": 90, "ticks": 30}                          turns the view round
+// Panels: flat pictures drawn over the middle of the view, for what happens in a screen rather than the world
+// (each slot is a GuideSlot: an item, a list of items or "#tag" shown in turn, or [] for empty); no wait:
+//   crafting   {"grid": [9 slots, row by row], "result": slot, "shapeless": false, "ticks": 80}
+//                                                                    a crafting grid and what it makes
+//   picker     {"group": "mowlib:filters"} or {"items": [...]}, "pick": item?, "ticks": 80
+//                                                                    a picker group's menu (as ItemPickerScreen
+//                                                                    draws it), the pointer moving to "pick" and
+//                                                                    clicking it
+//   slots      {"slots": [slots], "cursor": item?, "from": -1, "to": -1, "button": "left", "ticks": 40}
+//                                                                    a row of inventory slots; "cursor" (the item on
+//                                                                    the mouse) moves from slot "from" to slot "to"
+//                                                                    and clicks there
 // Text is a text component: "plain words", or {"translate": "lang.key"} (so it can be translated).
 // "data" is what a block's block entity holds, as it saves it (GuideCodecs.DATA): its block entity renderer draws it (a
 // jar's dust, a machine's moving parts), played on from when it was set (GuideAnimated). "tint": the colour every tinted
 // part of the block's model is drawn (a filled Glass Dust Tube's dust); without it, a block is tinted as in the world.
 public sealed interface GuideStep permits GuideStep.Idle, GuideStep.Show, GuideStep.Hide, GuideStep.Place, GuideStep.Data, GuideStep.ShowItem,
-        GuideStep.RemoveItem, GuideStep.Text, GuideStep.Highlight, GuideStep.Click, GuideStep.Rotate
+        GuideStep.RemoveItem, GuideStep.Text, GuideStep.Highlight, GuideStep.Click, GuideStep.Rotate, GuideStep.Crafting, GuideStep.Picker,
+        GuideStep.Slots
 {
     // "wait" not given: the step's own default
     int DEFAULT = -1;
@@ -243,10 +258,59 @@ public sealed interface GuideStep permits GuideStep.Idle, GuideStep.Show, GuideS
         public int length() { return ticks; }
     }
 
+    record Crafting(List<GuideSlot> grid, GuideSlot result, boolean shapeless, int ticks, int waitTicks) implements GuideStep
+    {
+        static final MapCodec<Crafting> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                GuideSlot.CODEC.listOf().fieldOf("grid").forGetter(Crafting::grid),
+                GuideSlot.CODEC.fieldOf("result").forGetter(Crafting::result),
+                Codec.BOOL.optionalFieldOf("shapeless", false).forGetter(Crafting::shapeless),
+                Codec.INT.optionalFieldOf("ticks", 80).forGetter(Crafting::ticks),
+                waitField().forGetter(Crafting::waitTicks)
+        ).apply(i, Crafting::new));
+        public String type() { return "crafting"; }
+        public int delay() { return or(waitTicks, 0); }
+        public int length() { return ticks; }
+    }
+
+    // group: a registered picker group (picker/ItemPicker), shown with its own items and title; or items, when there's
+    // no group. pick: the item the pointer goes to (none: it stays in the middle).
+    record Picker(Optional<Identifier> group, List<GuideItem> items, Optional<GuideItem> pick, int ticks, int waitTicks) implements GuideStep
+    {
+        static final MapCodec<Picker> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Identifier.CODEC.optionalFieldOf("group").forGetter(Picker::group),
+                GuideItem.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Picker::items),
+                GuideItem.CODEC.optionalFieldOf("pick").forGetter(Picker::pick),
+                Codec.INT.optionalFieldOf("ticks", 80).forGetter(Picker::ticks),
+                waitField().forGetter(Picker::waitTicks)
+        ).apply(i, Picker::new));
+        public String type() { return "picker"; }
+        public int delay() { return or(waitTicks, 0); }
+        public int length() { return ticks; }
+    }
+
+    // from / to: slot indexes (-1: none). Without "from" the cursor starts on "to"; without "to" it isn't drawn.
+    record Slots(List<GuideSlot> slots, Optional<GuideItem> cursor, int from, int to, String button, int ticks, int waitTicks) implements GuideStep
+    {
+        static final MapCodec<Slots> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                GuideSlot.CODEC.listOf().fieldOf("slots").forGetter(Slots::slots),
+                GuideItem.CODEC.optionalFieldOf("cursor").forGetter(Slots::cursor),
+                Codec.INT.optionalFieldOf("from", -1).forGetter(Slots::from),
+                Codec.INT.optionalFieldOf("to", -1).forGetter(Slots::to),
+                Codec.STRING.optionalFieldOf("button", "left").forGetter(Slots::button),
+                Codec.INT.optionalFieldOf("ticks", 40).forGetter(Slots::ticks),
+                waitField().forGetter(Slots::waitTicks)
+        ).apply(i, Slots::new));
+        public String type() { return "slots"; }
+        public int delay() { return or(waitTicks, 0); }
+        public int length() { return ticks; }
+        public boolean right() { return "right".equals(button); }
+    }
+
     Map<String, MapCodec<? extends GuideStep>> TYPES = Map.ofEntries(
             Map.entry("idle", Idle.CODEC), Map.entry("show", Show.CODEC), Map.entry("hide", Hide.CODEC), Map.entry("place", Place.CODEC),
             Map.entry("data", Data.CODEC), Map.entry("item", ShowItem.CODEC), Map.entry("remove", RemoveItem.CODEC), Map.entry("text", Text.CODEC),
-            Map.entry("highlight", Highlight.CODEC), Map.entry("click", Click.CODEC), Map.entry("rotate", Rotate.CODEC));
+            Map.entry("highlight", Highlight.CODEC), Map.entry("click", Click.CODEC), Map.entry("rotate", Rotate.CODEC),
+            Map.entry("crafting", Crafting.CODEC), Map.entry("picker", Picker.CODEC), Map.entry("slots", Slots.CODEC));
 
     // dispatch: reads "type", then the rest of the object with that type's codec
     Codec<GuideStep> CODEC = Codec.STRING
