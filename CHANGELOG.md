@@ -7,6 +7,11 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
 ## Unreleased (after 0.0.6)
 
 ### Check
+- **Loot bags read a datapack loot table first.** `LootBagItem` now looks for
+  `data/<namespace>/loot_table/loot_bags/<bag item path>.json` (a "gift" table: `this_entity` is the player, luck is the
+  bag's level) and only calls the mod's `open()` when there's none. MowLib ships no tables, so nothing changes unless a
+  datapack adds one. Override `lootTable(bag)` for another table, or return `null` to never use one; `broadcastKey()` /
+  `broadcastFrom()` say who hears about a table's rare finds.
 - **`FaceItemRenderer.light` takes a `Level`** (`light(Level, BlockPos, Direction)`: pass `blockEntity.getLevel()`).
   The `BlockAndTintGetter` one is deprecated and still works. A call passing a `ClientLevel` variable now fits both
   and won't compile: cast it to `Level`.

@@ -186,7 +186,8 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
 - `dungeon/` - instanced dungeons: `Dungeon` (rules and hooks; register with `Dungeons`, which holds the event
   subscriber), `DungeonRun` (a run's state and what was built), `DungeonData` (runs by slot; subclass with a
   `SavedDataType`), `DungeonGrid` (slots in the dimension), `ReturnPoint`, `KeptInventory` (attachments are the mod's).
-- `loot/` - `LootTier`, `TieredLoot` (weights by level, rolls, datapack table, give + broadcast), `LootBagItem`.
+- `loot/` - `LootTier`, `TieredLoot` (weights by level, rolls, datapack table, give + broadcast), `LootBagItem`
+  (a datapack table at `loot_table/loot_bags/<bag path>` replaces the mod's `open()`; `lootTable()` to change it).
 - `spawner/` - `WaveSpawnerBlockEntity`, `WavePhase`; `vault/` - `KeyVaultBlockEntity`, `VaultPhase` (draw it with
   `SpinningItemRenderer`).
 - `util/` - `CBPixelBox` (pixel boxes: rotate incl. `rotateFromUp` for six-facing models, shapes, click-to-pixel),
