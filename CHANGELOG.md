@@ -7,6 +7,9 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
 ## Unreleased (after 0.0.6)
 
 ### Check
+- **`FaceItemRenderer.light` takes a `Level`** (`light(Level, BlockPos, Direction)`: pass `blockEntity.getLevel()`).
+  The `BlockAndTintGetter` one is deprecated and still works. A call passing a `ClientLevel` variable now fits both
+  and won't compile: cast it to `Level`.
 - `guide/client/GuideFrame` has a new `panels` field (before `yaw`), so its constructor changed. Only code building
   `GuideFrame`s itself is affected; scenes, `GuideScene` and the builder are unchanged.
 - **The place and pick-up keys are marked in-game only** (`KeyConflictContext.IN_GAME`; they never acted with a

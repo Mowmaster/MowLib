@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 
 // Draws an item lying flat on one face of a block (an item frame's look: resolve it with ItemDisplayContext.FIXED), for
 // block entity renderers. Call it from submit() with the pose stack at the block's corner (as renderers get it).
@@ -24,11 +25,25 @@ public final class FaceItemRenderer
     // How thick the flattened item is drawn (it's a 3D model squashed against the face)
     private static final float DEPTH = 0.05f;
 
-    // The light for things drawn on a face: the light of the space in front of it (inside a solid block it's dark)
-    public static int light(BlockAndTintGetter level, BlockPos pos, Direction face)
+    // The light for things drawn on a face: the light of the space in front of it (inside a solid block it's dark).
+    // Pass the block entity's level (blockEntity.getLevel()). Level works on the server and the client alike: since 26.1
+    // the light lookup takes any BlockAndLightGetter, which every Level is.
+    public static int light(Level level, BlockPos pos, Direction face)
     {
         // Stonecutter: 26.2 moved getLightCoords from LevelRenderer to LightCoordsUtil. The line after "else" is the 26.1
-        // one, kept in a /* */ comment while 26.3 is active (switching versions swaps which line is commented out).
+        // one, kept commented out while 26.3 is active (switching versions swaps which line is commented out).
+        //? if >=26.2 {
+        return LightCoordsUtil.getLightCoords(level, pos.relative(face));
+        //?} else
+        //return net.minecraft.client.renderer.LevelRenderer.getLightCoords(level, pos.relative(face));
+    }
+
+    // Deprecated: use light(Level, BlockPos, Direction). This one only takes client-side level views
+    // (BlockAndTintGetter is client only since 26.1). Still works; removed in the next major version.
+    // A ClientLevel variable fits both versions: pass it as a Level ((Level) clientLevel) to pick the new one.
+    @Deprecated
+    public static int light(BlockAndTintGetter level, BlockPos pos, Direction face)
+    {
         //? if >=26.2 {
         return LightCoordsUtil.getLightCoords(level, pos.relative(face));
         //?} else
