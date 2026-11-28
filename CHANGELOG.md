@@ -21,6 +21,9 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
 - **Guides for MowLib's items** (`guide/client/MowLibGuides`): the Color Picker (crafting, picking, Custom Dye), the
   Color Palette (crafting, adding dyes, choosing, painting), the Blank Filter and the Blank Work Card (the tool, the
   blank, the picker menu, turning back into a blank).
+- **Guides for filters and the Tag Getter:** what each filter matches (one scene per filter), putting items on and
+  taking them off a filter's list, listing blocks with the pick-up / place keys, modes and whitelist / blacklist; the
+  Tag Getter reading item and block tags, choosing a tag, and use with the Tag Filters.
 - `client/ItemPickerScreen.layout` / `drawTile` / `drawName`: the picker menu's layout and drawing, shared with guides.
 - **Instanced dungeons** (`dungeon/`, from Dust): runs built in slots of one shared dimension (`DungeonGrid`), saved in
   a `DungeonData` subclass (`DungeonRun` subclasses with the mod's own codec), the rules in a `Dungeon` subclass

@@ -243,6 +243,52 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("guide.mowlib.workcard_base.reset.title", "Blank Work Card: starting again");
         add("guide.mowlib.workcard_base.reset.1", "Craft any work card on its own to turn it back into a Blank Work Card. Its settings are lost.");
 
+        // Filters (guide/client/MowLibGuides): what each matches, the list, the keys, modes
+        add("guide.mowlib.filter.what.title", "%s: what it matches");
+        add("guide.mowlib.filter.what.rule", "On a whitelist, things that match are let into the block holding the filter; on a blacklist, they're kept out.");
+        add("guide.mowlib.filter.what.filter_item", "The Item Filter matches the same item as anything on its list, whatever else it has: damage, enchantments, a name. In fluids mode, the same fluid.");
+        add("guide.mowlib.filter.what.filter_itemstack", "The Exact Item Filter matches only exactly what's on its list, data and all: a worn sword on the list doesn't match a new one.");
+        add("guide.mowlib.filter.what.filter_mod", "The Mod Filter matches anything from the same mod as something on its list: list stone to match everything from Minecraft.");
+        add("guide.mowlib.filter.what.filter_restricted", "The Restricted Filter lets anything in, but only up to an amount: the total count on its list. With 16 cobblestone listed, the block holds at most 16 of anything (16 mB of a fluid). Put it on another filter's list to give that filter the limit too.");
+        add("guide.mowlib.filter.what.filter_durability", "The Durability Filter looks at how worn tools and armor are. Above (whitelist): at least the list's durability left; Below (blacklist): at most that. List a worn item to set it (a half-worn sword: 50%). Items that can't wear out never pass.");
+        add("guide.mowlib.filter.what.filter_enchanted", "The Enchanted Filter matches anything enchanted, and enchanted books. It has no list.");
+        add("guide.mowlib.filter.what.filter_enchantedcount", "The Enchantment Count Filter matches items with exactly as many enchantments as the items on its list have between them.");
+        add("guide.mowlib.filter.what.filter_enchantedexact", "The Exact Enchantment Filter matches items whose every enchantment, at its level, is on a list item with the same number of enchantments.");
+        add("guide.mowlib.filter.what.filter_enchantedfuzzy", "The Any Enchantment Filter matches items with any enchantment that's on a list item, at any level.");
+        add("guide.mowlib.filter.what.filter_food", "The Food Filter matches food that fills hunger. It has no list.");
+        add("guide.mowlib.filter.what.filter_tag", "The Tag Filter matches anything in the selected tag of any Tag Getter on its list: item tags in items mode, fluid tags in fluids mode. Only Tag Getters go on its list.");
+        add("guide.mowlib.filter.what.filter_tag_machine", "The Tag Filter (Machines) matches like the Tag Filter, but for machines that read their filter themselves (a block breaker deciding what to break), not for what goes into a block.");
+
+        add("guide.mowlib.filter.list.title", "Filters: the list");
+        add("guide.mowlib.filter.list.1", "In an inventory, holding an item, left-click the filter to put that item on its list (for the mode it's in). Nothing is used up: the item stays on your cursor.");
+        add("guide.mowlib.filter.list.2", "Or hold the filter and left-click an item.");
+        add("guide.mowlib.filter.list.3", "Holding an item, right-click the filter (or the filter onto the item) to take that item off the list.");
+        add("guide.mowlib.filter.list.4", "Scroll over the filter (or use the page keys) to select a list item, then right-click it with an empty cursor to take the selected one off.");
+        add("guide.mowlib.filter.list.5", "Hover the filter to see its list; the selected item is marked.");
+        add("guide.mowlib.filter.keys.title", "Filters: listing blocks");
+        add("guide.mowlib.filter.keys.1", "Holding a filter, look at a block and press [%s] to put it on the list (in fluids mode, a bucket of its fluid).");
+        add("guide.mowlib.filter.keys.2", "Press [%s] at a block to take it off the list.");
+        add("guide.mowlib.filter.modes.title", "Filters: modes and whitelist");
+        add("guide.mowlib.filter.modes.1", "A filter has a mode for each kind of thing it can filter: items, fluids, energy and experience. Each mode has its own list and settings; the icon shows the mode.");
+        add("guide.mowlib.filter.modes.2", "Holding it, press [%s] or [%s] to change the mode. Or with it in your offhand, sneak + right-click the air.");
+        add("guide.mowlib.filter.modes.3", "Press [%s] while holding it, or hovering it in an inventory, to switch between whitelist and blacklist; a blacklist has a black frame. Or with it in your offhand, right-click the air.");
+        add("guide.mowlib.filter.modes.4", "Energy and experience have no list: they're Allowed or Disabled, and a disabled one shows the plain icon.");
+
+        // Tag Getter (guide/client/MowLibGuides)
+        add("guide.mowlib.tag_getter.reading.title", "Tag Getter: reading tags");
+        add("guide.mowlib.tag_getter.reading.1", "In an inventory, holding an item, left-click the Tag Getter (or the getter onto the item) to read that item's tags. The item isn't used up.");
+        add("guide.mowlib.tag_getter.reading.2", "Hover the getter to see the tags; the selected one is gold. A bucket also gives its fluid's tags.");
+        add("guide.mowlib.tag_getter.choosing.title", "Tag Getter: choosing a tag");
+        add("guide.mowlib.tag_getter.choosing.1", "Scroll over the getter, or use the page keys, to choose the tag. The chosen one is what a Tag Filter uses.");
+        add("guide.mowlib.tag_getter.choosing.2", "In the hand: right-click for the next tag, sneak + right-click to clear the getter.");
+        add("guide.mowlib.tag_getter.blocks.title", "Tag Getter: block tags");
+        add("guide.mowlib.tag_getter.blocks.1", "Holding the getter, look at a block and press [%s] to read the block's own tags (logs, mineable with an axe...).");
+        add("guide.mowlib.tag_getter.blocks.2", "A Tag Filter matches block tags against the block an item places, so a log tag lets every log in.");
+        add("guide.mowlib.tag_getter.filter.title", "Tag Getter: with a Tag Filter");
+        add("guide.mowlib.tag_getter.filter.1", "Click a Tag Getter onto a Tag Filter to put it on the filter's list. Set the getter's tag first.");
+        add("guide.mowlib.tag_getter.filter.2", "The filter then matches anything in that tag: a getter on #c:ingots lets every ingot through. Put several getters on for several tags.");
+        add("guide.mowlib.tag_getter.filter.3", "The Tag Filter (Machines) works the same, for machines that read their filter themselves.");
+
         // Tiered loot (loot/) and key vaults (vault/). Texts naming a mod's own content stay in that mod.
         add("mowlib.loot.tier.common", "[Common]");
         add("mowlib.loot.tier.uncommon", "[Uncommon]");
