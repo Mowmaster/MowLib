@@ -212,6 +212,9 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("mowlib.loot_bag.open", "Right-click to open (sneak to open them all)");
         add("mowlib.vault.opened", "You've already opened this vault");
         add("mowlib.vault.wrong_key", "This key doesn't fit this vault");
+
+        // Instanced dungeons (dungeon/Dungeon#unbreakableMessage; a mod can pass its own)
+        add("mowlib.dungeon.unbreakable", "These walls don't yield");
     }
 
     // The same keys FilterDirection#getName and WorkCardType#getName build

@@ -181,6 +181,9 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
   building), `StandInProcessor` (`mowlib:stand_in`, registers itself on both versions) + `StandIns` (swaps by id,
   made per variant) + `StandInSwap`, `StandInTemplatePiece` (worldgen piece from a template with a swap),
   `LiveTemplates` (place / pick / connect corridors / doorways / clear in a live level).
+- `dungeon/` - instanced dungeons: `Dungeon` (rules and hooks; register with `Dungeons`, which holds the event
+  subscriber), `DungeonRun` (a run's state and what was built), `DungeonData` (runs by slot; subclass with a
+  `SavedDataType`), `DungeonGrid` (slots in the dimension), `ReturnPoint`, `KeptInventory` (attachments are the mod's).
 - `loot/` - `LootTier`, `TieredLoot` (weights by level, rolls, datapack table, give + broadcast), `LootBagItem`.
 - `spawner/` - `WaveSpawnerBlockEntity`, `WavePhase`; `vault/` - `KeyVaultBlockEntity`, `VaultPhase` (draw it with
   `SpinningItemRenderer`).

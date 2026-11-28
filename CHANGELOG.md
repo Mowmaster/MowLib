@@ -12,6 +12,11 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
   key, which also starts on G.
 
 ### New
+- **Instanced dungeons** (`dungeon/`, from Dust): runs built in slots of one shared dimension (`DungeonGrid`), saved in
+  a `DungeonData` subclass (`DungeonRun` subclasses with the mod's own codec), the rules in a `Dungeon` subclass
+  registered with `Dungeons` (one event subscriber for all): return point and respawn, kept inventory inside,
+  unbreakable walls, no explosions / griefing / portals, boss re-waking, empty runs closed. `ReturnPoint`,
+  `KeptInventory` (the attachments stay the mod's).
 - `client/OutlineRenderer`: the shared drawing step for block outlines (`LinkOutlines` and `TimedOutlines` both use
   it). A mod's own outline feature extracts `OutlineRenderer.Outline`s and calls `OutlineRenderer.submit` from
   `SubmitCustomGeometryEvent`; the 26.1.2 difference is handled inside.
