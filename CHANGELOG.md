@@ -4,7 +4,19 @@ What changed in each alpha, and what a mod using MowLib should check when it upd
 "Check" lines are what can break or change behaviour in a mod; "New" lines are additions a mod may want to use.
 Changes go under **Unreleased** as they're made; when `mod_version` is bumped, that section gets the version's name.
 
-## Unreleased (after 0.0.5)
+## Unreleased (after 0.0.6)
+
+### Check
+- **The place and pick-up keys are marked in-game only** (`KeyConflictContext.IN_GAME`; they never acted with a
+  screen open). In Controls they no longer show as clashing with screen-only keys on the same key, such as the guide
+  key, which also starts on G.
+
+### New
+- `client/OutlineRenderer`: the shared drawing step for block outlines (`LinkOutlines` and `TimedOutlines` both use
+  it). A mod's own outline feature extracts `OutlineRenderer.Outline`s and calls `OutlineRenderer.submit` from
+  `SubmitCustomGeometryEvent`; the 26.1.2 difference is handled inside.
+
+## 0.0.6
 
 ### Check
 - **MowLib builds for two Minecraft versions now: 26.3 and 26.1.2** (one set of sources, Stonecutter). Each is
@@ -26,6 +38,25 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
   stack). Only storages that allow it save differently (`bulk_stacks` instead of `stacks`); loading reads either.
 
 ### New
+- **Color Picker recipe** (`mowlib:color_picker`): any 3 dyes (`#c:dyes`) + a glass bottle, shapeless.
+- **From Dust** (all additions; nothing existing changed):
+  - **Guides** (`guide/`, `guide/client/`): animated scenes of a block or item in use, opened by holding the guide key
+    (G, in screens) over an item. Scenes from JSON (`assets/<namespace>/guides/`) or code (`RegisterGuidesEvent`);
+    `GuideAnimated` lets block entities play their moving parts, `GuideContext` tells a renderer it's in a guide.
+    Format and API: `GUIDES.md`.
+  - **Model slots** (`slots/`): clickable areas on a block's model (`ModelSlot`, `IModelSlots`), right-click puts the
+    held item in, left-click takes one out (`ModelSlotInteractions`), hoppers and pipes reach them by role
+    (`ModelSlotHandler`, an item capability).
+  - `client/TimedOutlines`: outline any blocks in colours for a number of ticks, in named groups.
+  - `structure/`: `TemplateScan` (a template's markers, filled / empty positions, variants; reads 26.3 templates on
+    26.1.2), `Build` (building in a turned frame), `StandInProcessor` (`mowlib:stand_in`, registered by MowLib) +
+    `StandIns` + `StandInSwap` (stand-in block swaps), `StandInTemplatePiece` (worldgen piece from a template),
+    `LiveTemplates` (place / pick / connect templates in a live level).
+  - `block/Flammable`, `block/VerticalSlabBlock` (+ `models/block/template_vertical_slab.json`),
+    `block/ITexturedChest` + `client/BlockTexturedChestRenderer`, `display/CarriesBlock` +
+    `client/CarriedBlockRenderer`, `util/SafeConfig`.
+  - `loot/` (`LootTier`, `TieredLoot`, `LootBagItem`), `spawner/` (`WaveSpawnerBlockEntity`, `WavePhase`),
+    `vault/` (`KeyVaultBlockEntity`, `VaultPhase`).
 - **Links** (`link/`): `ILinkable` + `LinkList` (links between block entities: direction, range, max links,
   toggle / flip, `removeLinksTo`), `LinkResult`, `LinkingToolItem` (base item for mods' linking tools:
   `mowlib:linked_pos`, `mowlib:link_sticky`). Client: `client/LinkBeams`, `client/LinkOutlines`,

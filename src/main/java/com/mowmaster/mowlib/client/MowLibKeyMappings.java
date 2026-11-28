@@ -3,6 +3,7 @@ package com.mowmaster.mowlib.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mowmaster.mowlib.MowLibReferences;
 import net.minecraft.client.KeyMapping;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 // MowLib's configurable keys (Options > Controls > Key Binds, under "MowLib"). Registered in MowLibClient.
 // Since 1.21.9 a key's category is a KeyMapping.Category (a namespaced id) instead of a string; a custom one must be
@@ -31,4 +32,13 @@ public final class MowLibKeyMappings
     public static final KeyMapping ACTIVATE = new KeyMapping(ACTIVATE_NAME, InputConstants.KEY_V, CATEGORY);
     public static final KeyMapping PLACE = new KeyMapping(PLACE_NAME, InputConstants.KEY_G, CATEGORY);
     public static final KeyMapping PICKUP = new KeyMapping(PICKUP_NAME, InputConstants.KEY_H, CATEGORY);
+
+    // Place and pick up only act in the world (no screen open). IN_GAME tells the Controls screen that, so they don't
+    // count as clashing with screen-only keys on the same key: place and the guide key (GuideClient, GUI only) both
+    // start on G. (static { }: runs once, when the class is first used, after the fields above are set.)
+    static
+    {
+        PLACE.setKeyConflictContext(KeyConflictContext.IN_GAME);
+        PICKUP.setKeyConflictContext(KeyConflictContext.IN_GAME);
+    }
 }

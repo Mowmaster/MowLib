@@ -1,6 +1,7 @@
 package com.mowmaster.mowlib.slots;
 
 import com.mowmaster.mowlib.MowLibReferences;
+import com.mowmaster.mowlib.block.HorizontalFacing;
 import com.mowmaster.mowlib.storage.StorageInteractions;
 import com.mowmaster.mowlib.util.CBPixelBox;
 import com.mowmaster.mowlib.util.LeftClickCooldown;
@@ -40,7 +41,7 @@ public final class ModelSlotInteractions
         if (!(level.getBlockEntity(pos) instanceof IModelSlots holder)) return null;
         // The slots' areas are drawn for the model facing north: turn them the way the block faces
         Direction facing = state.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);
-        int turns = CBPixelBox.quarterTurns(facing);
+        int turns = HorizontalFacing.quarterTurns(facing);
         for (ModelSlot slot : holder.slots()) {
             if (slot.area().rotateY(turns).contains(pixel)) return slot;
         }
@@ -51,7 +52,7 @@ public final class ModelSlotInteractions
     public static boolean inArea(Level level, BlockPos pos, BlockHitResult hit, CBPixelBox area)
     {
         Direction facing = level.getBlockState(pos).getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);
-        return area.rotateY(CBPixelBox.quarterTurns(facing)).contains(CBPixelBox.pixelInside(hit));
+        return area.rotateY(HorizontalFacing.quarterTurns(facing)).contains(CBPixelBox.pixelInside(hit));
     }
 
     // Call from the block's useItemOn. SUCCESS if the item went into the slot clicked; otherwise TRY_WITH_EMPTY_HAND

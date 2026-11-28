@@ -47,7 +47,8 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
     in and out). Block entities that extend a vanilla class (chests, barrels) own one and return false from
     `usesTintBlockEntity()`.
   - `CBTintBlockEntity` (`mowlib:tint_block_entity`): the plain block entity, a `CBTintData` plus slab handling.
-- `client/` - client-only. `CBBlockEntityTintSource` (one tint source per region for every `IColorableBlock`,
+- `client/` - client-only. `OutlineRenderer` (the shared drawing step for block outlines: `LinkOutlines`,
+  `TimedOutlines`, and any new outline feature use it), `CBBlockEntityTintSource` (one tint source per region for every `IColorableBlock`,
   registered by `MowLibClient`; a model face's `tintindex` = region; mods must not register their own),
   `MowLibKeyMappings` + `PageInputHandler` (page keys and scrolling; a held `keys/IPageKeyTool` gets them first),
   `KeyActionHandler` (the activate / place / pick-up keys; `ClientActivations` for client-side activations such as
@@ -164,6 +165,25 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
 - `display/MobDisplay` + `client/MobDisplayRenderer`: a mob shown on a block (spin / face player / fixed; baby,
   adult or a growing-up loop; sheep colour and sheared; on fire). Use the renderer inside your own block entity renderer, or
   `display/IMobDisplayHolder` + `client/MobDisplayBlockRenderer`. `#mowlib:mob_display_blacklist`: mobs never shown.
+- `guide/` - guide scenes ("ponder"): `GuideScene` (builder and JSON), `GuideStep`s, `GuideRegistry`, `GuideLoader`
+  (`assets/<ns>/guides/`), `RegisterGuidesEvent`, `GuideAnimated` (block entities playing their moving parts),
+  `GuideItem`; `guide/client/`: `GuideClient` (the hold key, `key.mowlib.guide`, screens only), `GuideScreen`,
+  `GuidePlayback`, `GuideCamera`, `GuideSceneRenderer` (picture-in-picture), `GuideSceneBlocks` /
+  `GuideBlockEntities` (the scene's blocks and block entities), `GuideContext` (renderers drawing in a guide).
+  Format: `GUIDES.md`.
+- `slots/` - clickable model slots: `ModelSlot` (area, accepts, insert / extract, role INPUT/SUPPLY/OUTPUT/MANUAL,
+  limit), `IModelSlots` (block entity; `onInserted` hook), `ModelSlotHandler` (item capability per role),
+  `ModelSlotInteractions` (right-click in `useItemOn`, left-click event; areas turned to `FACING`).
+- `client/TimedOutlines` (outline blocks in colours for N ticks, named groups), `block/Flammable`,
+  `block/VerticalSlabBlock`, `block/ITexturedChest` + `client/BlockTexturedChestRenderer`, `display/CarriesBlock` +
+  `client/CarriedBlockRenderer`, `util/SafeConfig`.
+- `structure/` - `TemplateScan` (template markers / air / variants / 26.1.2 legacy read), `Build` (turned-frame
+  building), `StandInProcessor` (`mowlib:stand_in`, registers itself on both versions) + `StandIns` (swaps by id,
+  made per variant) + `StandInSwap`, `StandInTemplatePiece` (worldgen piece from a template with a swap),
+  `LiveTemplates` (place / pick / connect corridors / doorways / clear in a live level).
+- `loot/` - `LootTier`, `TieredLoot` (weights by level, rolls, datapack table, give + broadcast), `LootBagItem`.
+- `spawner/` - `WaveSpawnerBlockEntity`, `WavePhase`; `vault/` - `KeyVaultBlockEntity`, `VaultPhase` (draw it with
+  `SpinningItemRenderer`).
 - `util/` - `CBPixelBox` (pixel boxes: rotate incl. `rotateFromUp` for six-facing models, shapes, click-to-pixel),
   `MowLibOwner` + `MowLibFakePlayer`, `MowLibBlockActions` (break/place as a player), `MowLibXpUtils`,
   `MowLibTextUtils`, `MowLibParticles`, `LeftClickCooldown` (keeps cancelled left-click block actions to

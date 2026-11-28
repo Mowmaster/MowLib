@@ -139,15 +139,16 @@ public class VerticalSlabBlock extends Block implements SimpleWaterloggedBlock
         return type == PathComputationType.WATER && state.getFluidState().is(Fluids.WATER);
     }
 
+    // Structures and the like turning / mirroring it: HorizontalFacing's shared helpers
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation)
     {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return HorizontalFacing.rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror)
     {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return HorizontalFacing.mirror(state, mirror);
     }
 }

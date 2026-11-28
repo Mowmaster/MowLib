@@ -1,15 +1,12 @@
 package com.mowmaster.mowlib.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mowmaster.mowlib.link.ILinkable;
 import com.mowmaster.mowlib.MowLibReferences;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.api.distmarker.Dist;
@@ -28,11 +25,8 @@ import java.util.Map;
 // once the outlined block isn't an ILinkable any more (broken), the linkable at the other end is gone, or the link
 // between them was removed (checked each frame, while those blocks are loaded).
 //
-// 26.x draws the level in two steps, and NeoForge has an event for each:
-//   ExtractLevelRenderStateEvent - copy what will be drawn into the frame's LevelRenderState (here: which blocks
-//                                  and their shapes, while the level can still be read)
-//   SubmitCustomGeometryEvent    - hand the geometry to the SubmitNodeCollector, which draws it later in the frame
-// submitShapeOutline is what vanilla uses for the block you're looking at: the shape's edges as lines.
+// Drawn in 26.x's two steps (see OutlineRenderer): extract picks the blocks and shapes, submit hands them to
+// OutlineRenderer, which draws every mod's outlines the same way.
 @EventBusSubscriber(modid = MowLibReferences.MODID, value = Dist.CLIENT)
 public final class LinkOutlines
 {
@@ -40,18 +34,15 @@ public final class LinkOutlines
 
     // Outline colours (0xAARRGGBB, fully opaque so they draw with the solid geometry), picked by link index
     private static final int[] COLORS = {0xFFFF5555, 0xFF55FF55, 0xFF5599FF, 0xFFFFDD33, 0xFFFF55FF, 0xFF55FFFF, 0xFFFF9933, 0xFFFFFFFF};
-    private static final float LINE_WIDTH = 3.0f;
+    private static final float LINE_WIDTH = OutlineRenderer.DEFAULT_LINE_WIDTH;
     // A ContextKey names one piece of custom data on the render state (like a typed map key)
-    private static final ContextKey<List<Outline>> OUTLINES = new ContextKey<>(MowLibReferences.id("link_outlines"));
+    private static final ContextKey<List<OutlineRenderer.Outline>> OUTLINES = new ContextKey<>(MowLibReferences.id("link_outlines"));
 
     // Shown outlines: outlined position -> which linkable links to it and the colour, per dimension (a link is
     // always within one dimension)
     private static final Map<ResourceKey<Level>, Map<BlockPos, Shown>> SHOWN = new LinkedHashMap<>();
 
     private record Shown(BlockPos source, int color) {}
-
-    // What one outline needs once extracted: where, which shape, which colour
-    private record Outline(BlockPos pos, VoxelShape shape, int color) {}
 
     public static int colorFor(int linkIndex)
     {
@@ -100,38 +91,22 @@ public final class LinkOutlines
         if (shown == null || shown.isEmpty()) return;
         // Broken linkables and removed links lose their outline (removeIf: removes every entry the test is true for)
         shown.entrySet().removeIf(entry -> !stillLinked(level, entry.getKey(), entry.getValue()));
-        List<Outline> outlines = new ArrayList<>();
+        List<OutlineRenderer.Outline> outlines = new ArrayList<>();
         shown.forEach((pos, entry) -> {
             if (!level.isLoaded(pos)) return;
             VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
-            outlines.add(new Outline(pos, shape.isEmpty() ? Shapes.block() : shape, entry.color()));
+            outlines.add(new OutlineRenderer.Outline(pos, shape.isEmpty() ? Shapes.block() : shape, entry.color(), LINE_WIDTH));
         });
         event.getRenderState().setRenderData(OUTLINES, outlines);
     }
 
-    // ---- Step 2: hand the lines to the renderer ----
+    // ---- Step 2: hand the lines to the renderer (OutlineRenderer, shared with TimedOutlines) ----
 
     @SubscribeEvent
     public static void submit(SubmitCustomGeometryEvent event)
     {
-        List<Outline> outlines = event.getLevelRenderState().getRenderData(OUTLINES);
+        List<OutlineRenderer.Outline> outlines = event.getLevelRenderState().getRenderData(OUTLINES);
         if (outlines == null || outlines.isEmpty()) return;
-        // The pose stack is relative to the camera, so each block is moved by (its position - the camera's)
-        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
-        PoseStack poseStack = event.getPoseStack();
-        for (Outline outline : outlines)
-        {
-            poseStack.pushPose();
-            poseStack.translate(outline.pos().getX() - camera.x, outline.pos().getY() - camera.y, outline.pos().getZ() - camera.z);
-            // Stonecutter: shape outlines became a render feature in 26.2; before that, ShapeRenderer drew the lines
-            // straight into the game's line buffer (how NeoForge 26.1's own debug outlines do it)
-            //? if >=26.2 {
-            event.getSubmitNodeCollector().submitShapeOutline(poseStack, outline.shape(), RenderTypes.lines(), outline.color(), LINE_WIDTH, false);
-            //?} else {
-            /*com.mojang.blaze3d.vertex.VertexConsumer lines = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(RenderTypes.lines());
-            net.minecraft.client.renderer.ShapeRenderer.renderShape(poseStack, lines, outline.shape(), 0, 0, 0, outline.color(), LINE_WIDTH);
-            *///?}
-            poseStack.popPose();
-        }
+        OutlineRenderer.submit(event, outlines);
     }
 }

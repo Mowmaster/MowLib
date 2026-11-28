@@ -185,6 +185,33 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("tooltip.mowlib.compacting.empty", "Empty: put in any item that compacts (gold nuggets, ingots or blocks...). Holds %s of its most compact form");
         add("tooltip.mowlib.compacting.tier", "%1$s %2$s");
         add("tooltip.mowlib.compacting.capacity", "Holds up to %1$s %2$s");
+
+        // Guides (guide/): the hold key and the guide screen
+        add("key.category." + MODID + ".guide", "MowLib: Guide");
+        add("key.mowlib.guide", "Open guide (hold over an item)");
+        add("guide.mowlib.hold", "Hold [%s] for the guide");
+        add("guide.mowlib.count", "%s / %s");
+        add("guide.mowlib.previous", "Previous scene (Left)");
+        add("guide.mowlib.next", "Next scene (Right)");
+        add("guide.mowlib.replay", "Replay (R)");
+        add("guide.mowlib.pause", "Pause (Space)");
+        add("guide.mowlib.play", "Play (Space)");
+        add("guide.mowlib.hint", "Drag to turn, scroll to zoom");
+        add("guide.mowlib.click.right", "Right-click");
+        add("guide.mowlib.click.left", "Left-click");
+        add("guide.mowlib.click.sneak", "Sneak + %s");
+
+        // Tiered loot (loot/) and key vaults (vault/). Texts naming a mod's own content stay in that mod.
+        add("mowlib.loot.tier.common", "[Common]");
+        add("mowlib.loot.tier.uncommon", "[Uncommon]");
+        add("mowlib.loot.tier.rare", "[Rare]");
+        add("mowlib.loot.tier.epic", "[Epic]");
+        add("mowlib.loot.tier.legendary", "[Legendary]");
+        add("mowlib.loot.found", "%s %sx %s");
+        add("mowlib.loot_bag.level", "Level %s");
+        add("mowlib.loot_bag.open", "Right-click to open (sneak to open them all)");
+        add("mowlib.vault.opened", "You've already opened this vault");
+        add("mowlib.vault.wrong_key", "This key doesn't fit this vault");
     }
 
     // The same keys FilterDirection#getName and WorkCardType#getName build
