@@ -19,7 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -112,7 +111,9 @@ public final class MowLibGuides
     private static GuideItem palette(int selected, Item... dyes)
     {
         List<ItemStackTemplate> held = new ArrayList<>();
-        for (Item dye : dyes) held.add(ItemStackTemplate.fromNonEmptyStack(new ItemStack(dye)));
+        // An ItemStack can't be made yet while guides are registered (in client setup, an item's components aren't
+        // bound until the game has loaded its data), so the template is made from the item itself
+        for (Item dye : dyes) held.add(new ItemStackTemplate(dye, 1));
         return with(MowLibItems.COLOR_PALETTE.get(), 1, DataComponentPatch.builder()
                 .set(MowLibDataComponents.COLOR_PALETTE.get(), new ColorPaletteContents(List.copyOf(held), selected)).build());
     }
