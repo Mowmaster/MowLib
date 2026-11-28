@@ -16,6 +16,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -50,6 +52,19 @@ public final class MowLibGuides
     private static final Vec3 TOP = new Vec3(2.5, 2, 2.5);
     private static final Vec3 ABOVE = new Vec3(2.5, 2.6, 2.5);
     private static final GuideSlot EMPTY = GuideSlot.EMPTY;
+
+    // Vanilla's coloured items and blocks, looked up by id: 26.2 moved them into collections (Items.DYE.pick(DyeColor.RED),
+    // Blocks.CONCRETE.pick(DyeColor.WHITE)) while 26.1.2 still has a field each (Items.RED_DYE), and the id is the
+    // same in both. Static fields are set when the class is first used: in client setup, when every item exists.
+    private static final Item RED_DYE = vanillaItem("red_dye");
+    private static final Item BLUE_DYE = vanillaItem("blue_dye");
+    private static final Item YELLOW_DYE = vanillaItem("yellow_dye");
+    private static final Block WHITE_CONCRETE = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white_concrete"));
+
+    private static Item vanillaItem(String path)
+    {
+        return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(path));
+    }
 
     @SubscribeEvent
     public static void register(RegisterGuidesEvent event)
@@ -160,33 +175,33 @@ public final class MowLibGuides
 
         // Filling it: a dye onto the palette, then the palette onto a dye, then a dye taken back out
         String filling = "color_palette.filling";
-        GuideSlot blue = GuideSlot.of(Items.BLUE_DYE), yellow = GuideSlot.of(Items.YELLOW_DYE);
+        GuideSlot blue = GuideSlot.of(BLUE_DYE), yellow = GuideSlot.of(YELLOW_DYE);
         register(event, filling, scene(filling, 1, paletteItem).noPlate()
                 .text(text(filling, "1"), 110)
-                .slots(List.of(GuideSlot.of(paletteItem), EMPTY, blue, yellow), new GuideItem(Items.RED_DYE, 4), 1, 0, false, 70).idle(70)
-                .slots(List.of(GuideSlot.of(palette(0, Items.RED_DYE)), GuideSlot.of(new GuideItem(Items.RED_DYE, 3)), blue, yellow), null, -1, -1, false, 40).idle(40)
+                .slots(List.of(GuideSlot.of(paletteItem), EMPTY, blue, yellow), new GuideItem(RED_DYE, 4), 1, 0, false, 70).idle(70)
+                .slots(List.of(GuideSlot.of(palette(0, RED_DYE)), GuideSlot.of(new GuideItem(RED_DYE, 3)), blue, yellow), null, -1, -1, false, 40).idle(40)
                 .text(text(filling, "2"), 110)
-                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(Items.RED_DYE, 3)), blue, yellow), palette(0, Items.RED_DYE), 0, 2, false, 70).idle(70)
-                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(Items.RED_DYE, 3)), EMPTY, yellow), palette(0, Items.BLUE_DYE, Items.RED_DYE), -1, -1, false, 40).idle(40)
+                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(RED_DYE, 3)), blue, yellow), palette(0, RED_DYE), 0, 2, false, 70).idle(70)
+                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(RED_DYE, 3)), EMPTY, yellow), palette(0, BLUE_DYE, RED_DYE), -1, -1, false, 40).idle(40)
                 .text(text(filling, "3"), 110)
-                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(Items.RED_DYE, 3)), EMPTY, yellow), palette(0, Items.BLUE_DYE, Items.RED_DYE), 2, 2, true, 70).idle(70)
-                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(Items.RED_DYE, 3)), blue, yellow), palette(0, Items.RED_DYE), -1, -1, false, 40).idle(40));
+                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(RED_DYE, 3)), EMPTY, yellow), palette(0, BLUE_DYE, RED_DYE), 2, 2, true, 70).idle(70)
+                .slots(List.of(EMPTY, GuideSlot.of(new GuideItem(RED_DYE, 3)), blue, yellow), palette(0, RED_DYE), -1, -1, false, 40).idle(40));
 
         // Choosing the dye: scrolling over it moves the selection; the palette shows the selected colour
         String choosing = "color_palette.choosing";
         register(event, choosing, scene(choosing, 2, paletteItem).noPlate()
                 .text(text(choosing, "1"), 150)
-                .slots(List.of(GuideSlot.of(palette(0, Items.BLUE_DYE, Items.RED_DYE, Items.YELLOW_DYE))), null, -1, -1, false, 50).idle(50)
-                .slots(List.of(GuideSlot.of(palette(1, Items.BLUE_DYE, Items.RED_DYE, Items.YELLOW_DYE))), null, -1, -1, false, 50).idle(50)
-                .slots(List.of(GuideSlot.of(palette(2, Items.BLUE_DYE, Items.RED_DYE, Items.YELLOW_DYE))), null, -1, -1, false, 50).idle(50));
+                .slots(List.of(GuideSlot.of(palette(0, BLUE_DYE, RED_DYE, YELLOW_DYE))), null, -1, -1, false, 50).idle(50)
+                .slots(List.of(GuideSlot.of(palette(1, BLUE_DYE, RED_DYE, YELLOW_DYE))), null, -1, -1, false, 50).idle(50)
+                .slots(List.of(GuideSlot.of(palette(2, BLUE_DYE, RED_DYE, YELLOW_DYE))), null, -1, -1, false, 50).idle(50));
 
         // Painting: MowLib has no colourable blocks of its own (they're in the mods), so the block here stands in for one
         String painting = "color_palette.painting";
         register(event, painting, scene(painting, 3, paletteItem)
-                .block(MIDDLE, Blocks.WHITE_CONCRETE.defaultBlockState())
+                .block(MIDDLE, WHITE_CONCRETE.defaultBlockState())
                 .idle(10)
                 .text(text(painting, "1"), TOP, 110)
-                .click(TOP, true, palette(1, Items.BLUE_DYE, Items.RED_DYE, Items.YELLOW_DYE), false, 50).idle(110)
+                .click(TOP, true, palette(1, BLUE_DYE, RED_DYE, YELLOW_DYE), false, 50).idle(110)
                 .text(text(painting, "2"), 90).idle(90));
     }
 
