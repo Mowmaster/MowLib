@@ -6,8 +6,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -15,15 +13,24 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 // scrolls over it or presses a page key over it). Vanilla bundles send ServerboundSelectBundleItemPacket the same
 // way; that one only knows about bundles. (Moved from Bibliomania's SelectBookPagePayload.)
 // A payload is a record holding the data, a Type (its id) and a StreamCodec (how to write and read it).
-public record SelectPagePayload(int slot, int page) implements CustomPacketPayload
+// The slot is a SlotTarget: the player's own items by inventory slot, anything else by menu slot (a menu slot number alone
+// pointed at the wrong slot in the creative inventory, so the server kept the old page).
+public record SelectPagePayload(SlotTarget slot, int page) implements CustomPacketPayload
 {
     public static final Type<SelectPagePayload> TYPE = new Type<>(MowLibReferences.id("select_page"));
 
-    // Writes slot then page as variable-length ints, and reads them back in the same order
+    // Writes the slot then the page (a variable-length int), and reads them back in the same order
     public static final StreamCodec<ByteBuf, SelectPagePayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, SelectPagePayload::slot,
+            SlotTarget.STREAM_CODEC, SelectPagePayload::slot,
             ByteBufCodecs.VAR_INT, SelectPagePayload::page,
             SelectPagePayload::new);
+
+    // Deprecated: a menu slot number only. Use SlotTarget.of(slot, player) (or the record's own constructor).
+    @Deprecated
+    public SelectPagePayload(int slot, int page)
+    {
+        this(new SlotTarget(false, slot), page);
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type()
@@ -34,11 +41,7 @@ public record SelectPagePayload(int slot, int page) implements CustomPacketPaylo
     // Runs on the server's main thread. The client can send anything, so check the slot and item first.
     public static void handle(SelectPagePayload payload, IPayloadContext context)
     {
-        Player player = context.player();
-        AbstractContainerMenu menu = player.containerMenu;
-        if (payload.slot() < 0 || payload.slot() >= menu.slots.size()) return;
-
-        ItemStack stack = menu.slots.get(payload.slot()).getItem();
+        ItemStack stack = payload.slot().find(context.player());
         if (stack.getItem() instanceof IPageable pageable && stack.getCount() == 1) pageable.setPage(stack, payload.page());
     }
 }

@@ -2,6 +2,7 @@ package com.mowmaster.mowlib.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mowmaster.mowlib.MowLibReferences;
+import com.mowmaster.mowlib.network.SlotTarget;
 import com.mowmaster.mowlib.keys.IActivatable;
 import com.mowmaster.mowlib.keys.IBlockKeyTool;
 import com.mowmaster.mowlib.keys.IPickupableBlock;
@@ -39,7 +40,10 @@ public final class KeyActionHandler
         if (!MowLibKeyMappings.ACTIVATE.isActiveAndMatches(InputConstants.getKey(event.getKeyEvent()))) return;
         Slot slot = ClientLook.hoveredSlot(event.getScreen());
         if (slot == null || !canActivate(slot.getItem())) return;
-        ClientPacketDistributor.sendToServer(new KeyPayloads.Activate(slot.index, Optional.empty()));
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return;
+        // SlotTarget: the player's own items by inventory slot (the creative inventory's menu numbers don't match the server's)
+        ClientPacketDistributor.sendToServer(KeyPayloads.Activate.hovered(SlotTarget.of(slot, player)));
         event.setCanceled(true); // the key did its job; nothing else should use it
     }
 

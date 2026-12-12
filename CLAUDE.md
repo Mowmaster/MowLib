@@ -156,7 +156,8 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
 - `network/` - `MowLibNetwork` registers the payloads: `select_page`, `turn_held_page`, `turn_block_page`,
   `activate`, `place_held`, `pickup_block`, `page_key_tool`, `block_key_tool`, `picker_pick`, `reading_block_request`, `reading_entity_request`
   (client -> server), `transfer_particles`, `picker_open`, `reading_block`, `reading_entity` (server -> client). Bump its
-  `VERSION` when a payload changes.
+  `VERSION` when a payload changes. A hovered slot goes as a `SlotTarget` (the player's own items by inventory slot: the
+  creative inventory's menu numbers differ from the server's), never as a bare `Slot#index`.
 - `recipes/DualHandedRecipe` + `DualHandedCrafting`: Dual Handed crafting, as data. An offhand item, a main hand item
   and a right-clicked block (each optionally kept) make an item; JSON in `data/<ns>/mowlib/dual_handed_recipe/`, a
   synced world datapack registry (`DualHandedRecipe.KEY`). MowLib's: Filter Tool, Work Card Tool.

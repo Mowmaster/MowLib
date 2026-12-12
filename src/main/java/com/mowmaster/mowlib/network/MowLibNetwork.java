@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = MowLibReferences.MODID)
 public class MowLibNetwork
 {
-    private static final String VERSION = "6"; // 2: page payloads; 3: key actions and the reading HUD; 4: block key tools; 5: filter picker; 6: picker groups
+    private static final String VERSION = "7"; // 2: page payloads; 3: key actions and the reading HUD; 4: block key tools; 5: filter picker; 6: picker groups; 7: slots sent as SlotTarget
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event)

@@ -5,6 +5,7 @@ import com.mowmaster.mowlib.keys.KeyPayloads;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mowmaster.mowlib.MowLibReferences;
 import com.mowmaster.mowlib.network.SelectPagePayload;
+import com.mowmaster.mowlib.network.SlotTarget;
 import com.mowmaster.mowlib.network.TurnBlockPagePayload;
 import com.mowmaster.mowlib.network.TurnHeldPagePayload;
 import com.mowmaster.mowlib.paging.IPageHolder;
@@ -67,7 +68,10 @@ public final class PageInputHandler
 
         int page = pageable.nextPage(stack, direction);
         pageable.setPage(stack, page);
-        ClientPacketDistributor.sendToServer(new SelectPagePayload(slot.index, page));
+        // SlotTarget: the player's own items by inventory slot, so the server finds the same item in every screen
+        // (the creative inventory's menu numbers don't match the server's)
+        Player player = Minecraft.getInstance().player;
+        if (player != null) ClientPacketDistributor.sendToServer(new SelectPagePayload(SlotTarget.of(slot, player), page));
         return true;
     }
 

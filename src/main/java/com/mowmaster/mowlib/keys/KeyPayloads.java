@@ -1,6 +1,7 @@
 package com.mowmaster.mowlib.keys;
 
 import com.mowmaster.mowlib.MowLibReferences;
+import com.mowmaster.mowlib.network.SlotTarget;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,7 +11,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -32,14 +32,29 @@ public final class KeyPayloads
 
     // ---- Activate: the item in a slot (or hand), optionally at the looked-at block ----
 
-    // ByteBufCodecs.optional: an Optional written as a present flag then the value
-    public record Activate(int slot, Optional<BlockPos> at) implements CustomPacketPayload
+    // ByteBufCodecs.optional: an Optional written as a present flag then the value.
+    // slot: MAIN_HAND / OFF_HAND, or a slot number; inventory: true when that number is a slot of the player's own
+    // Inventory (see network/SlotTarget: the creative inventory's menu numbers don't match the server's)
+    public record Activate(boolean inventory, int slot, Optional<BlockPos> at) implements CustomPacketPayload
     {
         public static final Type<Activate> TYPE = new Type<>(MowLibReferences.id("activate"));
         public static final StreamCodec<ByteBuf, Activate> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Activate::inventory,
                 ByteBufCodecs.VAR_INT, Activate::slot,
                 ByteBufCodecs.optional(BlockPos.STREAM_CODEC), Activate::at,
                 Activate::new);
+
+        // A hand (MAIN_HAND / OFF_HAND) or a menu slot number, as before
+        public Activate(int slot, Optional<BlockPos> at)
+        {
+            this(false, slot, at);
+        }
+
+        // The hovered slot in a screen, as the server will understand it
+        public static Activate hovered(SlotTarget target)
+        {
+            return new Activate(target.inventory(), target.index(), Optional.empty());
+        }
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -55,9 +70,8 @@ public final class KeyPayloads
             else if (payload.slot() == OFF_HAND) stack = player.getItemInHand(InteractionHand.OFF_HAND);
             else
             {
-                AbstractContainerMenu menu = player.containerMenu;
-                if (payload.slot() < 0 || payload.slot() >= menu.slots.size()) return;
-                stack = menu.slots.get(payload.slot()).getItem();
+                if (payload.slot() < 0) return;
+                stack = new SlotTarget(payload.inventory(), payload.slot()).find(player);
             }
             if (!(stack.getItem() instanceof IActivatable activatable) || !activatable.canActivate(stack)) return;
             if (payload.at().isPresent() && payload.slot() < 0)

@@ -4,7 +4,16 @@ What changed in each alpha, and what a mod using MowLib should check when it upd
 "Check" lines are what can break or change behaviour in a mod; "New" lines are additions a mod may want to use.
 Changes go under **Unreleased** as they're made; when `mod_version` is bumped, that section gets the version's name.
 
-## Unreleased (after 0.0.6)
+## Unreleased (after 0.0.7)
+
+### Check
+- **Fixed: scrolling (or page keys) over a paged item in the creative inventory didn't reach the server**, so a
+  Color Palette painted with the dye selected before (the same for filters' selected list item, Tag Getters, paged
+  storage items). Hovered slots are now sent as `network/SlotTarget` (the player's own items by inventory slot,
+  anything else by menu slot). `SelectPagePayload` and `KeyPayloads.Activate` changed shape (the old constructors still
+  work); network version 7, so client and server must both be on this MowLib.
+
+## 0.0.7
 
 ### Check
 - **Machines should ask about blocks with `IFilterHolder.machineFilterAllowsBlock(state)`** (or
