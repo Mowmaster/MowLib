@@ -88,6 +88,8 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("picker." + MODID + ".filters", "Pick a filter");
         addItem(MowLibItems.FILTER_ITEM, "Item Filter");
         addItem(MowLibItems.FILTER_ITEMSTACK, "Exact Item Filter");
+        addItem(MowLibItems.FILTER_ITEM_MACHINE, "Item Filter (Machines)");
+        addItem(MowLibItems.FILTER_ITEMSTACK_MACHINE, "Exact Item Filter (Machines)");
         addItem(MowLibItems.FILTER_MOD, "Mod Filter");
         addItem(MowLibItems.FILTER_RESTRICTED, "Restricted Filter");
         addItem(MowLibItems.FILTER_DURABILITY, "Durability Filter");
@@ -257,6 +259,8 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("guide.mowlib.filter.what.filter_enchantedfuzzy", "The Any Enchantment Filter matches items with any enchantment that's on a list item, at any level.");
         add("guide.mowlib.filter.what.filter_food", "The Food Filter matches food that fills hunger. It has no list.");
         add("guide.mowlib.filter.what.filter_tag", "The Tag Filter matches anything in the selected tag of any Tag Getter on its list: item tags in items mode, fluid tags in fluids mode. Only Tag Getters go on its list.");
+        add("guide.mowlib.filter.what.filter_item_machine", "The Item Filter (Machines) is for machines that read their filter themselves, like a block breaker deciding what to break. A block on its list matches in any state: list wheat and every stage of it is taken, list an amethyst cluster and every cluster is, whichever way it faces.");
+        add("guide.mowlib.filter.what.filter_itemstack_machine", "The Exact Item Filter (Machines) is for machines too, but a block listed with the pick-up key only matches in the exact state it was in: fully grown wheat (age 7) and not younger wheat, an amethyst cluster facing up and not one facing sideways. The list shows each block's state. A block clicked onto it from your inventory matches in any state.");
         add("guide.mowlib.filter.what.filter_tag_machine", "The Tag Filter (Machines) matches like the Tag Filter, but for machines that read their filter themselves (a block breaker deciding what to break), not for what goes into a block.");
 
         add("guide.mowlib.filter.list.title", "Filters: the list");

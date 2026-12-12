@@ -1,5 +1,7 @@
 package com.mowmaster.mowlib.items.filters;
 
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import com.mowmaster.mowlib.MowLibReferences;
 import com.mowmaster.mowlib.filter.FilterData;
 import com.mowmaster.mowlib.filter.FilterDirection;
@@ -335,6 +337,13 @@ public abstract class BaseFilterItem extends Item implements ITransportFilter, I
         return Component.translatable(MowLibReferences.MODID + ".filter.selected", describeListEntry(list.get(page).create()));
     }
 
+    // What the pick-up / place keys list or unlist at a block: the mode's own entry (the block's item, a bucket of its
+    // fluid). The Exact Item Filter (Machines) adds the block's state to it.
+    protected ItemStack blockEntryAt(ItemStack filter, TransportType<?> mode, Level level, BlockPos pos, Direction face)
+    {
+        return mode.filterEntryAt(level, pos, face);
+    }
+
     // How a list item is shown (tooltip, hotbar message): "Cobblestone x16". The tag filters show the Tag Getter's
     // selected tag instead.
     protected Component describeListEntry(ItemStack entry)
@@ -381,7 +390,7 @@ public abstract class BaseFilterItem extends Item implements ITransportFilter, I
     {
         TransportType<?> mode = getMode(stack);
         if (!usesListFor(mode)) return false;
-        ItemStack entry = mode.filterEntryAt(level, hit.getBlockPos(), hit.getDirection());
+        ItemStack entry = blockEntryAt(stack, mode, level, hit.getBlockPos(), hit.getDirection());
         if (entry.isEmpty()) return false;
         return acceptsListEntry(stack, entry);
     }
@@ -389,7 +398,7 @@ public abstract class BaseFilterItem extends Item implements ITransportFilter, I
     @Override
     public void onBlockKey(ItemStack stack, ServerPlayer player, BlockHitResult hit, BlockKey key)
     {
-        ItemStack entry = getMode(stack).filterEntryAt(player.level(), hit.getBlockPos(), hit.getDirection());
+        ItemStack entry = blockEntryAt(stack, getMode(stack), player.level(), hit.getBlockPos(), hit.getDirection());
         Component name = describeListEntry(entry);
         String prefix = MowLibReferences.MODID + ".filter.";
         ListChange change = key == BlockKey.PICKUP ? addToList(stack, entry) : removeFromList(stack, entry);

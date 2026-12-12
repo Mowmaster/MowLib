@@ -99,10 +99,13 @@ and bundle it with Jar-in-Jar, so players don't install it separately.
   `IFilterHolder` (block entities with a filter slot), `HeldFilters` (a filter inside an item, `mowlib:held_filter`:
   get/set/allows, the offhand filter / Filter Tool clicks for `use()`, a whitelist summary for paged items). Held and
   block filters follow the same rules (`ITransportFilter.allowsMoving` / `limitStored`): a filter only acts in the
-  direction it's set to. `items/filters/`: the 13 filters (`mowlib:filter_*`) on `BaseFilterItem`; a mode's list is set
+  direction it's set to. `items/filters/`: the 15 filters (`mowlib:filter_*`) on `BaseFilterItem`; a mode's list is set
   bundle-style in an inventory (click items onto the filter; nothing is used up; scroll / page keys select a list
   item, which a right-click removes). Held: page keys switch mode, the activation key toggles whitelist/blacklist,
-  pick-up / place keys add / remove the looked-at block (`TransportType#filterEntryAt`). `TagFilterItem` (`filter_tag`,
+  pick-up / place keys add / remove the looked-at block (`TransportType#filterEntryAt`). Machine filters (NEUTRAL: what a breaker or harvester works on; it asks
+  `IFilterHolder#machineFilterAllowsBlock(state)`): `filter_item_machine` (a listed block in any state) and
+  `filter_itemstack_machine` (only the state it was listed in with the pick-up key, kept as `minecraft:block_state`:
+  `ItemStackFilterItem#allowsBlock` / `blockEntryAt`). `TagFilterItem` (`filter_tag`,
   `filter_tag_machine`) matches the selected tag of each `TagGetterItem` (`mowlib:tag_getter`, data
   `filter/TagGetterData`) on its list. The getter reads an item's tags when the item is clicked onto it, or a block's
   block tags with the pick-up key; block tags also match the items that place those blocks. The Blank Filter (`mowlib:filter_base`, Filter Tool + 8 sticks)

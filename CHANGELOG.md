@@ -7,6 +7,10 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
 ## Unreleased (after 0.0.6)
 
 ### Check
+- **Machines should ask about blocks with `IFilterHolder.machineFilterAllowsBlock(state)`** (or
+  `ITransportFilter.allowsWorkingOn(filter, state)`) rather than `machineFilterAllows(new ItemStack(block))`: the new
+  Exact Item Filter (Machines) checks the block's state, which the item can't carry. The old call still works and
+  treats every state alike.
 - **Loot bags read a datapack loot table first.** `LootBagItem` now looks for
   `data/<namespace>/loot_table/loot_bags/<bag item path>.json` (a "gift" table: `this_entity` is the player, luck is the
   bag's level) and only calls the mod's `open()` when there's none. MowLib ships no tables, so nothing changes unless a
@@ -22,6 +26,14 @@ Changes go under **Unreleased** as they're made; when `mod_version` is bumped, t
   key, which also starts on G.
 
 ### New
+- **Machine filters for items** (1.20's FilterItemMachine / FilterItemStackMachine): `mowlib:filter_item_machine` and
+  `mowlib:filter_itemstack_machine` (NEUTRAL, for block breakers, harvesters...). For blocks in the world, the item one
+  matches a listed block in any state; the exact one only in the exact state it was listed in with the pick-up key
+  (stored as the list item's `minecraft:block_state`), so only fully grown crops, or clusters facing one way, are
+  worked on. A block clicked onto it from an inventory matches in any state. New `ITransportFilter#allowsBlock`
+  (default: the block as its item), `ITransportFilter.allowsWorkingOn`, `IFilterHolder#machineFilterAllowsBlock`,
+  and `BaseFilterItem#blockEntryAt` (what the pick-up / place keys list). Both are in the Blank Filter's picker and
+  have guide scenes.
 - **Guide panels:** three new guide step types drawn flat over the view, for what happens in a screen: `crafting`
   (a crafting grid and its result), `picker` (a picker group's menu, the pointer picking one) and `slots` (a row of
   inventory slots, the item on the mouse moving and clicking). Slots are `guide/GuideSlot`s: an item, a list shown in

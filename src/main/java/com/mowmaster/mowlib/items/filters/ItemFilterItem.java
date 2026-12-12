@@ -6,12 +6,20 @@ import com.mowmaster.mowlib.transport.TransportType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.resource.Resource;
 
-// Matches the same item (or fluid, ...) as anything in the list, ignoring extra data (1.20's FilterItem, "fuzzy")
+// Matches the same item (or fluid, ...) as anything in the list, ignoring extra data (1.20's FilterItem, "fuzzy").
+// Two items share this class: mowlib:filter_item (INSERT: what goes into the holder) and mowlib:filter_item_machine
+// (NEUTRAL: what a machine works on). For blocks in the world a listed block matches in any state (all its growth
+// stages, facings...): ITransportFilter#allowsBlock.
 public class ItemFilterItem extends BaseFilterItem
 {
     public ItemFilterItem(Properties properties)
     {
-        super(properties, FilterDirection.INSERT);
+        this(properties, FilterDirection.INSERT);
+    }
+
+    public ItemFilterItem(Properties properties, FilterDirection direction)
+    {
+        super(properties, direction);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.mowmaster.mowlib.filter;
 
+import net.minecraft.world.level.block.state.BlockState;
 import com.mowmaster.mowlib.transport.TransportType;
 import com.mowmaster.mowlib.transport.TransportTypes;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +44,13 @@ public interface IFilterHolder
     default boolean machineFilterAllows(ItemStack stack)
     {
         return stack.isEmpty() || filterAllows(TransportTypes.ITEMS.get(), ItemResource.of(stack), FilterDirection.NEUTRAL);
+    }
+
+    // For machines that work on blocks in the world (breakers, harvesters): only NEUTRAL filters apply. Prefer this to
+    // machineFilterAllows(new ItemStack(block)): the Exact Item Filter (Machines) checks the block's state too.
+    default boolean machineFilterAllowsBlock(BlockState state)
+    {
+        return ITransportFilter.allowsWorkingOn(getFilter(), state);
     }
 
     // 0 = no filter, 1 = whitelist, 2 = blacklist (e.g. for a blockstate property)

@@ -23,6 +23,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -314,6 +315,10 @@ public final class MowLibGuides
 
         whatItMatches(event, itemFilter, List.of(sword), true);
         whatItMatches(event, MowLibItems.FILTER_ITEMSTACK.get(), List.of(wornSword), true);
+        whatItMatches(event, MowLibItems.FILTER_ITEM_MACHINE.get(), List.of(GuideSlot.of(Items.WHEAT_SEEDS), GuideSlot.of(Items.AMETHYST_CLUSTER)), false);
+        // Wheat listed at full growth: the seeds item with the crop's state, as the pick-up key lists it
+        whatItMatches(event, MowLibItems.FILTER_ITEMSTACK_MACHINE.get(), List.of(GuideSlot.of(with(Items.WHEAT_SEEDS, 1, DataComponentPatch.builder()
+                .set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of("age", "7"))).build()))), false);
         whatItMatches(event, MowLibItems.FILTER_MOD.get(), List.of(GuideSlot.of(Items.STONE)), true);
         whatItMatches(event, MowLibItems.FILTER_RESTRICTED.get(), List.of(GuideSlot.of(new GuideItem(Items.COBBLESTONE, 16))), false);
         whatItMatches(event, MowLibItems.FILTER_DURABILITY.get(), List.of(wornSword), false);
@@ -326,7 +331,7 @@ public final class MowLibGuides
         whatItMatches(event, MowLibItems.FILTER_TAG_MACHINE.get(), List.of(ingotGetter), false);
 
         // The filters with a list (the enchanted and food filters have none)
-        Item[] listed = {itemFilter, MowLibItems.FILTER_ITEMSTACK.get(), MowLibItems.FILTER_MOD.get(), MowLibItems.FILTER_RESTRICTED.get(),
+        Item[] listed = {itemFilter, MowLibItems.FILTER_ITEMSTACK.get(), MowLibItems.FILTER_ITEM_MACHINE.get(), MowLibItems.FILTER_ITEMSTACK_MACHINE.get(), MowLibItems.FILTER_MOD.get(), MowLibItems.FILTER_RESTRICTED.get(),
                 MowLibItems.FILTER_DURABILITY.get(), MowLibItems.FILTER_ENCHANTED_COUNT.get(), MowLibItems.FILTER_ENCHANTED_EXACT.get(),
                 MowLibItems.FILTER_ENCHANTED_FUZZY.get(), MowLibItems.FILTER_TAG.get(), MowLibItems.FILTER_TAG_MACHINE.get()};
         List<ItemLike> every = new ArrayList<>(ItemPicker.FILTERS.choices());

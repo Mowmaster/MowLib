@@ -49,6 +49,12 @@ public class MowLibItems
     public static final DeferredItem<Item> FILTER_BASE = ITEMS.registerItem("filter_base", PickerBaseItem::new);
     public static final DeferredItem<ItemFilterItem> FILTER_ITEM = ITEMS.registerItem("filter_item", ItemFilterItem::new);
     public static final DeferredItem<ItemStackFilterItem> FILTER_ITEMSTACK = ITEMS.registerItem("filter_itemstack", ItemStackFilterItem::new);
+    // The same two for machines (NEUTRAL: what a block breaker or harvester works on). For blocks in the world the item
+    // one matches a listed block in any state; the exact one only in the state it was listed in (pick-up key)
+    public static final DeferredItem<ItemFilterItem> FILTER_ITEM_MACHINE = ITEMS.registerItem("filter_item_machine",
+            properties -> new ItemFilterItem(properties, FilterDirection.NEUTRAL));
+    public static final DeferredItem<ItemStackFilterItem> FILTER_ITEMSTACK_MACHINE = ITEMS.registerItem("filter_itemstack_machine",
+            properties -> new ItemStackFilterItem(properties, FilterDirection.NEUTRAL));
     public static final DeferredItem<ModFilterItem> FILTER_MOD = ITEMS.registerItem("filter_mod", ModFilterItem::new);
     public static final DeferredItem<RestrictedFilterItem> FILTER_RESTRICTED = ITEMS.registerItem("filter_restricted", RestrictedFilterItem::new);
     public static final DeferredItem<DurabilityFilterItem> FILTER_DURABILITY = ITEMS.registerItem("filter_durability", DurabilityFilterItem::new);
@@ -66,7 +72,8 @@ public class MowLibItems
     public static final DeferredItem<TagGetterItem> TAG_GETTER = ITEMS.registerItem("tag_getter", TagGetterItem::new);
 
     // For creative tabs, in display order
-    public static final List<DeferredItem<? extends Item>> FILTERS = List.of(FILTER_BASE, FILTER_ITEM, FILTER_ITEMSTACK, FILTER_MOD,
+    public static final List<DeferredItem<? extends Item>> FILTERS = List.of(FILTER_BASE, FILTER_ITEM, FILTER_ITEMSTACK,
+            FILTER_ITEM_MACHINE, FILTER_ITEMSTACK_MACHINE, FILTER_MOD,
             FILTER_RESTRICTED, FILTER_DURABILITY, FILTER_ENCHANTED, FILTER_ENCHANTED_COUNT, FILTER_ENCHANTED_EXACT,
             FILTER_ENCHANTED_FUZZY, FILTER_FOOD, FILTER_TAG, FILTER_TAG_MACHINE);
 
