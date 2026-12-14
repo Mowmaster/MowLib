@@ -29,22 +29,25 @@ public class ClientPagedContentsTooltip implements ClientTooltipComponent
 
     private final PagedContents contents;
     private final int pageCapacity;
+    // Slots per row: the tooltip's own (a crafting grid's 3), or up to 9
+    private final int rowLength;
 
     public ClientPagedContentsTooltip(PagedContentsTooltip tooltip)
     {
         this.contents = tooltip.contents();
         this.pageCapacity = tooltip.pageCapacity();
+        this.rowLength = tooltip.columns() > 0 ? tooltip.columns() : COLUMNS;
     }
 
     private int columns()
     {
-        return Math.min(COLUMNS, contents.pages());
+        return Math.min(rowLength, contents.pages());
     }
 
     @Override
     public int getHeight(Font font)
     {
-        return TEXT_LINES * LINE_HEIGHT + GAP + SlotGrid.rows(contents.pages(), COLUMNS) * SlotGrid.SLOT + GAP;
+        return TEXT_LINES * LINE_HEIGHT + GAP + SlotGrid.rows(contents.pages(), rowLength) * SlotGrid.SLOT + GAP;
     }
 
     @Override
@@ -66,8 +69,8 @@ public class ClientPagedContentsTooltip implements ClientTooltipComponent
         int selected = contents.selectedPage();
         for (int page = 0; page < contents.pages(); page++)
         {
-            int slotX = SlotGrid.slotX(x, page, COLUMNS);
-            int slotY = SlotGrid.slotY(gridTop, page, COLUMNS, 0);
+            int slotX = SlotGrid.slotX(x, page, rowLength);
+            int slotY = SlotGrid.slotY(gridTop, page, rowLength, 0);
             SlotGrid.slot(graphics, slotX, slotY, SlotGrid.TOOLTIP_BORDER, SlotGrid.TOOLTIP_FILL);
             if (page == selected) SlotGrid.outline(graphics, slotX, slotY, SlotGrid.SELECTED);
 

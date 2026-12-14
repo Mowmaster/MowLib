@@ -7,7 +7,9 @@ import com.mowmaster.mowlib.client.SlotGrid;
 import com.mowmaster.mowlib.paging.IPagedStorageItem;
 import com.mowmaster.mowlib.paging.PagedContents;
 import com.mowmaster.mowlib.reading.IReadableItem;
+import com.mowmaster.mowlib.client.MowLibKeyMappings;
 import com.mowmaster.mowlib.reading.ReadingContext;
+import com.mowmaster.mowlib.reading.ReadingLabel;
 import com.mowmaster.mowlib.reading.ReadingLabels;
 import com.mowmaster.mowlib.reading.ReadingPaper;
 import com.mowmaster.mowlib.reading.ReadingPapers;
@@ -60,6 +62,9 @@ import java.util.Optional;
 //   paged storage item). A paper with pages gets a grid of them at the bottom, no wider than a third of the screen.
 // - the label (by default the top middle): any other block or a mob: its icon and name, then what the server says it
 //   holds (reading/ReadingLabels: energy, fluids, experience; a chiseled bookshelf's book; a mob's effects...)
+// - compact mode (the compact key, MowLibKeyMappings.READING_COMPACT, switches it): no paper at all; the label shows
+//   a block's compact ReadingLabel (ReadingRegistry.readCompact), or just its icon and name
+// - a block with a label reader (ReadingRegistry.readLabel) always goes on the label, as its ReadingLabel
 // The text is worked out once a tick and only drawn each frame. 26.1+ GUI drawing goes through
 // GuiGraphicsExtractor (it was GuiGraphics: drawString -> text, renderItem -> item...).
 @EventBusSubscriber(modid = MowLibReferences.MODID, value = Dist.CLIENT)
@@ -90,12 +95,16 @@ public final class ReadingHud
     // Slots drawn as a darker patch of paper, the open page ringed in ink
     private static final int SLOT_FILL = 0x40553A1C;
     private static final int SLOT_EDGE = 0x80553A1C;
+    // Laid over a dim row item (ReadingLabel.Row#afterDim): paper-coloured, mostly opaque
+    private static final int DIM = 0xB0D8C8A8;
 
     // ---- What's shown (worked out each tick) ----
 
     private static List<FormattedCharSequence> paperLines = List.of();
     private static int paperWidth;
     private static @Nullable PagedContents paperPages;
+    // The paper's own row length for the grid (ReadingPaper#columns), 0: as many as fit
+    private static int paperColumns;
     private static boolean labelShown;
     private static ItemStack labelIcon = ItemStack.EMPTY;
     private static Component labelName = Component.empty();
@@ -103,6 +112,15 @@ public final class ReadingHud
     private static int labelSlot = -1;
     private static int labelEntity = -1;
     private static int ticks;
+    // A reader's own label (ReadingLabel) in place of the plain one, or null
+    private static @Nullable ReadingLabel customLabel;
+    // Compact mode, switched by the compact key (kept until the game closes)
+    private static boolean compact;
+
+    public static boolean isCompact()
+    {
+        return compact;
+    }
 
     @SubscribeEvent
     public static void registerLayer(RegisterGuiLayersEvent event)
@@ -127,10 +145,16 @@ public final class ReadingHud
         Player player = minecraft.player;
         Level level = minecraft.level;
         ReadingPaper paper = null;
+        ReadingLabel newCustom = null;
         boolean newLabel = false;
         BlockPos newPos = null;
         int newSlot = -1;
         int newEntity = -1;
+        while (MowLibKeyMappings.READING_COMPACT.consumeClick())
+        {
+            compact = !compact;
+            if (player != null) player.sendOverlayMessage(Component.translatable(compact ? "hud.mowlib.compact_on" : "hud.mowlib.compact_off"));
+        }
         if (player != null && level != null && ReadingSight.canRead(player))
         {
             // The looked-at block's paper and the label (any other block or a mob) are separate; a held item's paper
@@ -156,8 +180,22 @@ public final class ReadingHud
                 BlockPos pos = hit.getBlockPos();
                 BlockState state = level.getBlockState(pos);
                 BlockEntity blockEntity = level.getBlockEntity(pos);
-                ReadingPaper read = ReadingRegistry.read(new ReadingContext(level, player, pos, state, blockEntity, hit));
-                if (read != null)
+                ReadingContext context = new ReadingContext(level, player, pos, state, blockEntity, hit);
+                ReadingLabel label = ReadingRegistry.readLabel(context);
+                if (label == null && compact) label = ReadingRegistry.readCompact(context);
+                // In compact mode a block without a compact label gets the plain label below (its icon and name)
+                ReadingPaper read = label != null || compact ? null : ReadingRegistry.read(context);
+                if (label != null)
+                {
+                    // A reader's own label: on the label panel, never the paper
+                    readableBlock = true;
+                    if (MowLibClientConfig.LABEL_ENABLED.get())
+                    {
+                        newLabel = true;
+                        newCustom = label;
+                    }
+                }
+                else if (read != null)
                 {
                     // A readable block: its paper (if papers are on), never the label
                     readableBlock = true;
@@ -178,13 +216,14 @@ public final class ReadingHud
                     }
                 }
             }
-            if (!readableBlock) paper = heldPaper(player, level);
+            if (!readableBlock && !compact) paper = heldPaper(player, level);
         }
 
         if (paper != null && !paper.lines().isEmpty())
         {
             paperLines = wrap(minecraft.font, paper.lines(), MowLibClientConfig.PAPER_MAX_WIDTH.get());
             paperPages = paper.pages();
+            paperColumns = paper.columns();
         }
         else
         {
@@ -193,6 +232,7 @@ public final class ReadingHud
         }
         paperWidth = width(minecraft.font, paperLines);
         labelShown = newLabel;
+        customLabel = newCustom;
         labelPos = newPos;
         labelSlot = newSlot;
         labelEntity = newEntity;
@@ -292,6 +332,7 @@ public final class ReadingHud
         if (pages != null && pages.pages() > 0)
         {
             columns = Math.clamp((int) (screenWidth * GRID_SCREEN_SHARE - 2 * PAPER_PADDING) / SLOT, 1, Math.min(MAX_COLUMNS, pages.pages()));
+            if (paperColumns > 0) columns = Math.min(columns, paperColumns);
             int totalRows = SlotGrid.rows(pages.pages(), columns);
             int textRoom = Math.min(paperLines.size(), 4) * LINE_HEIGHT;
             rows = Math.clamp((room - textRoom - GRID_GAP) / SLOT, 1, totalRows);
@@ -341,6 +382,11 @@ public final class ReadingHud
 
     private static void drawLabel(GuiGraphicsExtractor graphics, Font font)
     {
+        if (customLabel != null)
+        {
+            drawCustomLabel(graphics, font, customLabel);
+            return;
+        }
         // The server's answer, if it's about this block or mob
         List<Component> answer = List.of();
         if (labelEntity >= 0 && labelEntity == ReadingPayloads.entityId) answer = ReadingPayloads.entityLines;
@@ -363,6 +409,52 @@ public final class ReadingHud
         for (int index = 0; index < extra.size(); index++)
         {
             graphics.text(font, extra.get(index), x + LABEL_PADDING, y + LABEL_PADDING + 18 + index * LINE_HEIGHT, INK, false);
+        }
+    }
+
+    // A reader's ReadingLabel: the icon and name as usual, then its rows (18 px tall with an item, else a text line)
+    private static void drawCustomLabel(GuiGraphicsExtractor graphics, Font font, ReadingLabel label)
+    {
+        FormattedCharSequence name = ink(label.name()).getVisualOrderText();
+        boolean icon = !label.icon().isEmpty();
+        int textLeft = icon ? 16 + 4 : 0;
+        int width = textLeft + font.width(name);
+        int height = 16;
+        for (ReadingLabel.Row row : label.rows())
+        {
+            int rowWidth = (row.icon().isEmpty() ? 0 : 20) + font.width(ink(row.text())) + (row.after().isEmpty() ? 0 : 20);
+            width = Math.max(width, rowWidth);
+            height += row.tall() ? 18 : LINE_HEIGHT;
+        }
+        if (!label.rows().isEmpty()) height += 2;
+        width += 2 * LABEL_PADDING;
+        height += 2 * LABEL_PADDING;
+        HudAnchor anchor = MowLibClientConfig.LABEL_ANCHOR.get();
+        int x = HudAnchor.keepOnScreen(anchor.x(graphics.guiWidth(), width) + MowLibClientConfig.LABEL_X.get(), width, graphics.guiWidth());
+        int y = HudAnchor.keepOnScreen(anchor.y(graphics.guiHeight(), height) + MowLibClientConfig.LABEL_Y.get(), height, graphics.guiHeight());
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LABEL, x, y, width, height);
+        if (icon) graphics.item(label.icon(), x + LABEL_PADDING, y + LABEL_PADDING);
+        graphics.text(font, name, x + LABEL_PADDING + textLeft, y + LABEL_PADDING + 4, INK, false);
+        int rowY = y + LABEL_PADDING + 18;
+        for (ReadingLabel.Row row : label.rows())
+        {
+            int rowX = x + LABEL_PADDING;
+            int textY = row.tall() ? rowY + 4 : rowY;
+            if (!row.icon().isEmpty())
+            {
+                graphics.item(row.icon(), rowX, rowY);
+                rowX += 20;
+            }
+            Component text = ink(row.text());
+            graphics.text(font, text.getVisualOrderText(), rowX, textY, INK, false);
+            rowX += font.width(text) + 4;
+            if (!row.after().isEmpty())
+            {
+                graphics.item(row.after(), rowX, rowY);
+                // Dim: the paper colour laid over it, so it shows faded
+                if (row.afterDim()) graphics.fill(rowX, rowY, rowX + 16, rowY + 16, DIM);
+            }
+            rowY += row.tall() ? 18 : LINE_HEIGHT;
         }
     }
 }

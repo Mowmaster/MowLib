@@ -160,6 +160,9 @@ public class MowLibLanguageProvider extends LanguageProvider
         add("key.mowlib.activate", "Activate item");
         add("key.mowlib.place", "Place held block");
         add("key.mowlib.pickup", "Pick up looked-at block");
+        add("key.mowlib.reading_compact", "Reading HUD: compact / full");
+        add("hud.mowlib.compact_on", "Reading HUD: compact");
+        add("hud.mowlib.compact_off", "Reading HUD: full");
         add("message.mowlib.activated", "%s activated");
 
         // Reading HUD lines (reading/ReadingPapers, ReadingLabels)

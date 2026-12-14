@@ -87,6 +87,7 @@ public class MowLibClient
         event.register(MowLibKeyMappings.ACTIVATE);
         event.register(MowLibKeyMappings.PLACE);
         event.register(MowLibKeyMappings.PICKUP);
+        event.register(MowLibKeyMappings.READING_COMPACT);
     }
 
     // Every mod's paged storage items get the page grid tooltip; the Color Palette shows all its dyes

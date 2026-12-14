@@ -33,6 +33,10 @@ public final class MowLibKeyMappings
     public static final KeyMapping PLACE = new KeyMapping(PLACE_NAME, InputConstants.KEY_G, CATEGORY);
     public static final KeyMapping PICKUP = new KeyMapping(PICKUP_NAME, InputConstants.KEY_H, CATEGORY);
 
+    // Switches the reading HUD between full (the paper) and compact (one line or two on the small label: readers'
+    // ReadingLabels, or just the looked-at block's name). Default K. (client/reading/ReadingHud)
+    public static final KeyMapping READING_COMPACT = new KeyMapping("key.mowlib.reading_compact", InputConstants.KEY_K, CATEGORY);
+
     // Place and pick up only act in the world (no screen open). IN_GAME tells the Controls screen that, so they don't
     // count as clashing with screen-only keys on the same key: place and the guide key (GuideClient, GUI only) both
     // start on G. (static { }: runs once, when the class is first used, after the fields above are set.)
@@ -40,5 +44,6 @@ public final class MowLibKeyMappings
     {
         PLACE.setKeyConflictContext(KeyConflictContext.IN_GAME);
         PICKUP.setKeyConflictContext(KeyConflictContext.IN_GAME);
+        READING_COMPACT.setKeyConflictContext(KeyConflictContext.IN_GAME);
     }
 }
